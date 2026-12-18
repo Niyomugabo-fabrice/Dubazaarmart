@@ -19,7 +19,7 @@ export default function Footer() {
   }, [])
 
   return (
-    <footer className="bg-[#061C42] text-white">
+    <footer className="bg-black text-white">
       <div className={`mx-auto max-w-7xl px-4 lg:px-8 ${isHomePage ? "py-5" : "py-14"}`}>
         <div className={`grid grid-cols-1 ${isHomePage ? "gap-5 sm:grid-cols-[1.15fr_0.7fr_0.7fr_0.9fr_1.4fr]" : "gap-10 sm:grid-cols-2 lg:grid-cols-4"}`}>
           {/* Brand */}

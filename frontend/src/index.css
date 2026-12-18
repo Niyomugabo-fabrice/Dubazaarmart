@@ -226,6 +226,7 @@ input:focus, select:focus, textarea:focus {
 
 input::placeholder, textarea::placeholder {
   color: #0B5B24;
+  opacity: 0.2 !important;
 }
 
 a:focus-visible,

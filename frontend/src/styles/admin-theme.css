@@ -248,6 +248,7 @@
 .admin-navy-theme input:not(.admin-topbar-select)::placeholder,
 .admin-navy-theme textarea::placeholder {
   color: var(--text-muted);
+  opacity: 0.2 !important;
 }
 
 /* Top bar selects */

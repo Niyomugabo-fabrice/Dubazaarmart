@@ -221,7 +221,7 @@ export default function AddProductModal({ isOpen, onClose, onProductAdded }: Pro
                 placeholder="Enter product name"
                 value={name}
                 onChange={e => setName(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl text-sm placeholder:text-gray-400 placeholder:opacity-50"
+                className="w-full px-3.5 py-2.5 rounded-xl text-sm placeholder:text-gray-400 placeholder:opacity-20"
                 style={{ background: '#FFF7E8', border: '1px solid #FFB800', color: '#111111' }}
               />
             </div>
@@ -261,7 +261,7 @@ export default function AddProductModal({ isOpen, onClose, onProductAdded }: Pro
                 placeholder="Enter brand"
                 value={brand}
                 onChange={e => setBrand(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl text-sm placeholder:text-gray-400 placeholder:opacity-50"
+                className="w-full px-3 py-2.5 rounded-xl text-sm placeholder:text-gray-400 placeholder:opacity-20"
                 style={{ background: '#FFF7E8', border: '1px solid #FFB800', color: '#111111' }}
               />
             </div>
@@ -278,7 +278,7 @@ export default function AddProductModal({ isOpen, onClose, onProductAdded }: Pro
                 placeholder="e.g. 50000"
                 value={price}
                 onChange={e => setPrice(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl text-sm placeholder:text-gray-400 placeholder:opacity-50 font-mono font-bold"
+                className="w-full px-3 py-2.5 rounded-xl text-sm placeholder:text-gray-400 placeholder:opacity-20 font-mono font-bold"
                 style={{ background: '#FFF7E8', border: '1px solid #FFB800', color: '#111111' }}
               />
             </div>
@@ -293,7 +293,7 @@ export default function AddProductModal({ isOpen, onClose, onProductAdded }: Pro
                 placeholder="e.g. 60000"
                 value={originalPrice}
                 onChange={e => setOriginalPrice(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl text-sm placeholder:text-gray-400 placeholder:opacity-50"
+                className="w-full px-3 py-2.5 rounded-xl text-sm placeholder:text-gray-400 placeholder:opacity-20"
                 style={{ background: '#FFF7E8', border: '1px solid #FFB800', color: '#111111' }}
               />
             </div>
@@ -310,7 +310,7 @@ export default function AddProductModal({ isOpen, onClose, onProductAdded }: Pro
                 placeholder="e.g. 25"
                 value={quantity}
                 onChange={e => setQuantity(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl text-sm placeholder:text-gray-400 placeholder:opacity-50 font-mono font-bold"
+                className="w-full px-3 py-2.5 rounded-xl text-sm placeholder:text-gray-400 placeholder:opacity-20 font-mono font-bold"
                 style={{ background: '#FFF7E8', border: '1px solid #FFB800', color: '#111111' }}
               />
             </div>
@@ -387,7 +387,7 @@ export default function AddProductModal({ isOpen, onClose, onProductAdded }: Pro
                 placeholder="Optional SKU"
                 value={sku}
                 onChange={e => setSku(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl text-sm placeholder:text-gray-400 placeholder:opacity-50"
+                className="w-full px-3.5 py-2.5 rounded-xl text-sm placeholder:text-gray-400 placeholder:opacity-20"
                 style={{ background: '#FFF7E8', border: '1px solid #FFB800', color: '#111111' }}
               />
             </div>
@@ -430,7 +430,7 @@ export default function AddProductModal({ isOpen, onClose, onProductAdded }: Pro
               placeholder="Enter product description"
               value={description}
               onChange={e => setDescription(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl text-sm placeholder:text-gray-400 placeholder:opacity-50 resize-none"
+              className="w-full px-3.5 py-2.5 rounded-xl text-sm placeholder:text-gray-400 placeholder:opacity-20 resize-none"
               style={{ background: '#FFF7E8', border: '1px solid #FFB800', color: '#111111' }}
             />
           </div>
@@ -444,7 +444,7 @@ export default function AddProductModal({ isOpen, onClose, onProductAdded }: Pro
               placeholder={'e.g. Color: Space Gray\nRAM: 16 GB\nStorage: 512 GB SSD'}
               value={specsText}
               onChange={e => setSpecsText(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl text-sm placeholder:text-gray-400 placeholder:opacity-50 resize-y"
+              className="w-full px-3.5 py-2.5 rounded-xl text-sm placeholder:text-gray-400 placeholder:opacity-20 resize-y"
               style={{ background: '#FFF7E8', border: '1px solid #FFB800', color: '#111111' }}
             />
             <p className="mt-1 text-[11px] text-gray-500">Enter one specification per line as “name: value”.</p>

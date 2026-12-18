@@ -14,21 +14,6 @@ function ArrowIcon() {
   )
 }
 
-function StepIcon({ name }: { name: "search" | "handshake" | "check" | "truck" }) {
-  const icons: Record<typeof name, ReactNode> = {
-    search: <><circle cx="11" cy="11" r="7" /><path d="m21 21-4.35-4.35" /></>,
-    handshake: <><path d="m3 12 4-4 4 2 3-2 7 4-5 6-4-2-3 2-6-6Z" /><path d="m7 8 3-3 5 1 3 2M8 15l3 3m2-2 2 2" /></>,
-    check: <><circle cx="12" cy="12" r="9" /><path d="m9 12 2 2 4-4" /></>,
-    truck: <><path d="M3 6h11v11H3zM14 10h4l3 3v4h-7z" /><circle cx="7.5" cy="18" r="1.5" /><circle cx="17.5" cy="18" r="1.5" /></>,
-  }
-
-  return (
-    <svg className="h-7 w-7 text-[#0756D9]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {icons[name]}
-    </svg>
-  )
-}
-
 function BenefitIcon({ name }: { name: "globe" | "shield" | "truck" | "support" }) {
   const icons: Record<typeof name, ReactNode> = {
     globe: <><circle cx="12" cy="12" r="9" /><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14.5 14.5 0 0 1 0 18M12 3a14.5 14.5 0 0 0 0 18" /></>,
@@ -53,7 +38,7 @@ const services = [
     href: "/sourcing",
     image: "/images/service-sourcing.jpg",
     alt: "Finding products in a warehouse",
-    color: "#0756D9",
+    color: "#FF8200",
   },
   {
     title: "Ship Your Products",
@@ -73,7 +58,7 @@ const services = [
     href: "/wholesale",
     image: "/images/service-wholesale.jpg",
     alt: "Wholesale products in a warehouse",
-    color: "#169A32",
+    color: "#FF8200",
   },
   {
     title: "Shop Individual Products",
@@ -83,15 +68,15 @@ const services = [
     href: "/shop",
     image: "/images/service-retail.jpg",
     alt: "Shopping cart with products",
-    color: "#169A32",
+    color: "#FF8200",
   },
 ]
 
 const steps = [
-  { number: "1", icon: "search" as const, title: "Tell Us What You Need", desc: "Describe your product or service." },
-  { number: "2", icon: "handshake" as const, title: "We Find or Supply It", desc: "We source, ship or provide it for you." },
-  { number: "3", icon: "check" as const, title: "Confirm & Pay", desc: "Review and complete your order." },
-  { number: "4", icon: "truck" as const, title: "Receive Your Order", desc: "Get your products on time." },
+  { number: "1", title: "Tell Us What You Need", desc: "Describe your product or service." },
+  { number: "2", title: "We Find or Supply It", desc: "We source, ship or provide it for you." },
+  { number: "3", title: "Confirm & Pay", desc: "Review and complete your order." },
+  { number: "4", title: "Receive Your Order", desc: "Get your products on time." },
 ]
 
 const benefits = [
@@ -212,18 +197,17 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="bg-[#F7FAFF] px-4 pb-5 pt-1 sm:px-6 sm:pb-6">
+      <section className="mx-4 rounded-3xl border border-white/70 bg-[#FF8200] px-4 pb-5 pt-4 text-white sm:mx-6 sm:px-6 sm:pb-6">
         <div className="mx-auto max-w-5xl">
           <div className="mb-2 text-center">
             <h2 className="text-xl font-extrabold tracking-tight sm:text-2xl">How It Works</h2>
-            <p className="text-[11px] sm:text-xs">A simple process to get what you need.</p>
+            <p className="text-[11px] text-white/80 sm:text-xs">A simple process to get what you need.</p>
           </div>
           <div className="grid grid-cols-2 gap-y-4 sm:grid-cols-4 sm:gap-4">
             {steps.map((step, index) => (
               <div key={step.number} className="relative flex flex-col items-center text-center">
-                {index < steps.length - 1 && <span aria-hidden="true" className="absolute left-[63%] top-5 hidden w-[75%] text-center text-lg text-[#0756D9] sm:block">→</span>}
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0756D9] text-[11px] font-extrabold text-white">{step.number}</span>
-                <div className="mt-1 flex h-9 items-center justify-center"><StepIcon name={step.icon} /></div>
+                {index < steps.length - 1 && <span aria-hidden="true" className="absolute left-[63%] top-5 hidden w-[75%] text-center text-lg text-white sm:block">→</span>}
+                <span className="flex h-7 w-7 items-center justify-center rounded-full border border-white bg-white text-[11px] font-extrabold text-black">{step.number}</span>
                 <h3 className="mt-0.5 text-[10px] font-bold sm:text-[11px]">{step.title}</h3>
                 <p className="mt-0.5 max-w-[145px] text-[9px] leading-[1.3] sm:text-[10px]">{step.desc}</p>
               </div>
@@ -232,7 +216,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="px-4 pb-5 sm:px-6 sm:pb-6">
+      <section className="mt-4 px-4 pb-5 sm:mt-5 sm:px-6 sm:pb-6">
         <div className="mx-auto grid max-w-6xl items-center gap-4 rounded-2xl bg-[#F7FAFF] sm:grid-cols-[1.1fr_1fr_0.55fr] sm:gap-5">
           <div className="relative min-h-[130px] overflow-hidden rounded-2xl sm:h-full">
             <Image src="/images/promo-port.jpg" alt="Cargo ship at a global trade port" fill sizes="(min-width: 640px) 36vw, 100vw" className="object-cover" />
@@ -287,8 +271,7 @@ export default function HomePage() {
       </section>
 
       <section className="px-4 pb-2 sm:px-6 sm:pb-2">
-        <div className="relative mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 overflow-hidden rounded-xl bg-gradient-to-r from-[#0645A8] via-[#0756D9] to-[#0645A8] px-5 py-3 text-center text-white sm:flex-row sm:px-8 sm:text-left">
-          <div aria-hidden="true" className="absolute -left-2 top-0 h-full w-24 -skew-x-[28deg] bg-gradient-to-r from-[#FF8200] via-[#FFB000] to-[#169A32]" />
+        <div className="relative mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 overflow-hidden rounded-xl bg-[#0874F9] px-5 py-3 text-center text-white sm:flex-row sm:px-8 sm:text-left">
           <h2 className="relative text-base font-extrabold sm:text-lg">Whatever You Need, Start With DubazaarMart.</h2>
           <Link href="/sourcing" className="relative inline-flex shrink-0 items-center rounded-full bg-[#FF8200] px-4 py-2 text-[10px] font-bold text-white hover:bg-[#E76E00]">Get Started <ArrowIcon /></Link>
         </div>

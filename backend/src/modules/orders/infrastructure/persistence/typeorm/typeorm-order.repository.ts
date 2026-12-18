@@ -3,6 +3,7 @@ import { InjectDataSource } from '@nestjs/typeorm'
 import { DataSource, EntityManager, IsNull } from 'typeorm'
 import { OrderStateConflictError } from '../../../domain/order.repository'
 import type {
+  AdminMessageThreadRow,
   AdminOrderQuery,
   AdminOrderUpdates,
   CreateAdminOrderInput,
@@ -21,10 +22,20 @@ import { OrderMessageEntity } from './order-message.entity'
 import { OrderQuotationEntity } from './order-quotation.entity'
 import { ProductEntity } from '../../../../products/infrastructure/persistence/typeorm/product.entity'
 import { StockMovementEntity } from '../../../../inventory/infrastructure/persistence/typeorm/stock-movement.entity'
+import { BranchEntity } from '../../../../branches/infrastructure/persistence/typeorm/branch.entity'
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 @Injectable()
 export class TypeOrmOrderRepository implements OrderRepository {
-  constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
+  constructor(@InjectDataSource() private readonly dataSource: DataSource) { }
+
+  private async resolveBranchId(manager: EntityManager, rawBranchId?: string | null): Promise<string | null> {
+    const trimmed = typeof rawBranchId === 'string' ? rawBranchId.trim() : ''
+    if (!trimmed || !UUID_REGEX.test(trimmed)) return null
+    const branch = await manager.getRepository(BranchEntity).findOneBy({ id: trimmed })
+    return branch ? branch.id : null
+  }
 
   createCustomerOrder(input: CreateCustomerOrderInput): Promise<OrderEntity> {
     return this.dataSource.transaction(async (manager) => {
@@ -77,12 +88,15 @@ export class TypeOrmOrderRepository implements OrderRepository {
       const status = input.status || (isMtn ? 'WAITING_APPROVAL' : 'PENDING_PAYMENT')
       const paymentStatus = input.paymentStatus || (isMtn ? 'WAITING_APPROVAL' : 'PENDING')
 
+      const branchId = await this.resolveBranchId(manager, input.branchId)
+
       const order = orderRepository.create({
         customerName: input.customerName,
         phone: input.phone,
         email: input.email,
         deliveryAddress: input.deliveryAddress,
         orderType: input.orderType || 'shopping',
+        branchId,
         mtnTransactionId: input.mtnTransactionId || null,
         status,
         paymentStatus,
@@ -124,18 +138,21 @@ export class TypeOrmOrderRepository implements OrderRepository {
     })
   }
 
-  createAdminOrder(input: CreateAdminOrderInput): Promise<OrderEntity> {
+  async createAdminOrder(input: CreateAdminOrderInput): Promise<OrderEntity> {
     const items = input.items.map((item) => {
       const lineTotal = Number((item.unitPrice * item.quantity).toFixed(2))
       return { ...item, lineTotal }
     })
     const subtotal = items.reduce((total, item) => total + item.lineTotal, 0)
+    const branchId = await this.resolveBranchId(this.dataSource.manager, input.branchId)
     const repository = this.dataSource.getRepository(OrderEntity)
     return repository.save(repository.create({
       customerName: input.customerName,
       phone: input.phone,
       email: input.email,
       deliveryAddress: input.deliveryAddress,
+      orderType: input.orderType || 'shopping',
+      branchId,
       status: input.status,
       paymentStatus: input.paymentStatus,
       paymentMethod: input.paymentMethod,
@@ -157,6 +174,8 @@ export class TypeOrmOrderRepository implements OrderRepository {
   async listAdminOrders(query: AdminOrderQuery): Promise<{ rows: OrderEntity[]; totalOrders: number }> {
     const builder = this.dataSource.getRepository(OrderEntity).createQueryBuilder('order')
       .leftJoinAndSelect('order.items', 'item')
+      .leftJoinAndSelect('order.branch', 'branch')
+      .leftJoinAndSelect('order.batch', 'batch')
       .orderBy('order.createdAt', 'DESC')
     if (query.search?.trim()) {
       const term = `%${query.search.trim()}%`
@@ -166,23 +185,122 @@ export class TypeOrmOrderRepository implements OrderRepository {
     if (query.paymentStatus && query.paymentStatus !== 'ALL') builder.andWhere('order.paymentStatus = :paymentStatus', { paymentStatus: query.paymentStatus })
     if (query.channel && query.channel !== 'ALL') builder.andWhere('order.channel = :channel', { channel: query.channel })
     if (query.orderType && query.orderType !== 'ALL') builder.andWhere('order.orderType = :orderType', { orderType: query.orderType.toLowerCase() })
+    if (query.branchId && query.branchId !== 'ALL') builder.andWhere('order.branchId = :branchId', { branchId: query.branchId })
     const totalOrders = await builder.clone().getCount()
     const rows = await builder.skip((query.page - 1) * query.pageSize).take(query.pageSize).getMany()
     return { rows, totalOrders }
   }
 
-  async listPendingPaymentApprovals(): Promise<OrderEntity[]> {
-    return this.dataSource.getRepository(OrderEntity).createQueryBuilder('order')
+  async listMessageThreads(query: {
+    search?: string
+    filter?: string
+    branchId?: string
+  }): Promise<{ threads: AdminMessageThreadRow[]; awaitingReplyCount: number }> {
+    const orderBuilder = this.dataSource.getRepository(OrderEntity).createQueryBuilder('order')
       .leftJoinAndSelect('order.items', 'item')
+      .leftJoinAndSelect('order.branch', 'branch')
+      .where('order.deletedAt IS NULL')
+      .orderBy('order.createdAt', 'DESC')
+      .take(150)
+
+    if (query.branchId && query.branchId !== 'ALL') {
+      orderBuilder.andWhere('order.branchId = :branchId', { branchId: query.branchId })
+    }
+    if (query.search?.trim()) {
+      const term = `%${query.search.trim()}%`
+      orderBuilder.andWhere(
+        '(order.customerName ILIKE :term OR order.email ILIKE :term OR order.phone ILIKE :term OR CAST(order.id AS text) ILIKE :term)',
+        { term },
+      )
+    }
+
+    const orders = await orderBuilder.getMany()
+    if (orders.length === 0) {
+      return { threads: [], awaitingReplyCount: 0 }
+    }
+
+    const orderIds = orders.map((o) => o.id)
+    const msgStatsRows = await this.dataSource.query(
+      `SELECT
+         m.order_id AS "orderId",
+         COUNT(*)::int AS "messageCount",
+         MAX(m.created_at) AS "lastMessageAt",
+         (ARRAY_AGG(m.message ORDER BY m.created_at DESC))[1] AS "lastMessage",
+         (ARRAY_AGG(m.sender_type ORDER BY m.created_at DESC))[1] AS "lastSenderType",
+         (ARRAY_AGG(m.sender_name ORDER BY m.created_at DESC))[1] AS "lastSenderName",
+         (ARRAY_AGG(m.delivered_at ORDER BY m.created_at DESC))[1] AS "lastMessageDeliveredAt",
+         (ARRAY_AGG(m.read_at ORDER BY m.created_at DESC))[1] AS "lastMessageReadAt"
+       FROM order_messages m
+       WHERE m.order_id = ANY($1::uuid[])
+       GROUP BY m.order_id`,
+      [orderIds],
+    ) as Array<{
+      orderId: string
+      messageCount: number
+      lastMessageAt: Date | string | null
+      lastMessage: string | null
+      lastSenderType: 'customer' | 'staff' | 'system' | null
+      lastSenderName: string | null
+      lastMessageDeliveredAt: Date | string | null
+      lastMessageReadAt: Date | string | null
+    }>
+
+    const statsByOrderId = new Map(msgStatsRows.map((row) => [String(row.orderId), row]))
+
+    const mapped: AdminMessageThreadRow[] = orders.map((order) => {
+      const stat = statsByOrderId.get(String(order.id))
+      return {
+        order,
+        messageCount: stat ? Number(stat.messageCount) : 0,
+        lastMessage: stat?.lastMessage ?? null,
+        lastSenderType: stat?.lastSenderType ?? null,
+        lastSenderName: stat?.lastSenderName ?? null,
+        lastMessageAt: stat?.lastMessageAt ? new Date(stat.lastMessageAt) : null,
+        lastMessageDeliveredAt: stat?.lastMessageDeliveredAt ? new Date(stat.lastMessageDeliveredAt) : null,
+        lastMessageReadAt: stat?.lastMessageReadAt ? new Date(stat.lastMessageReadAt) : null,
+      }
+    })
+
+    const awaitingReplyCount = mapped.filter((t) => t.lastSenderType === 'customer').length
+
+    mapped.sort((a, b) => {
+      if (a.lastSenderType === 'customer' && b.lastSenderType !== 'customer') return -1
+      if (b.lastSenderType === 'customer' && a.lastSenderType !== 'customer') return 1
+      const aTime = a.lastMessageAt ? a.lastMessageAt.getTime() : 0
+      const bTime = b.lastMessageAt ? b.lastMessageAt.getTime() : 0
+      if (aTime !== bTime) return bTime - aTime
+      return new Date(b.order.createdAt).getTime() - new Date(a.order.createdAt).getTime()
+    })
+
+    const filter = query.filter || 'ALL'
+    const filtered = filter === 'awaiting_reply'
+      ? mapped.filter((t) => t.lastSenderType === 'customer')
+      : filter === 'with_messages'
+        ? mapped.filter((t) => t.messageCount > 0)
+        : mapped
+
+    return {
+      threads: filtered.slice(0, 100),
+      awaitingReplyCount,
+    }
+  }
+
+  async listPendingPaymentApprovals(branchId?: string): Promise<OrderEntity[]> {
+    const builder = this.dataSource.getRepository(OrderEntity).createQueryBuilder('order')
+      .leftJoinAndSelect('order.items', 'item')
+      .leftJoinAndSelect('order.branch', 'branch')
       .where('order.paymentStatus = :ps OR order.status = :st', {
         ps: 'WAITING_APPROVAL',
         st: 'WAITING_APPROVAL',
       })
-      .orderBy('order.createdAt', 'DESC')
-      .getMany()
+    if (branchId) {
+      builder.andWhere('order.branchId = :branchId', { branchId })
+    }
+    return builder.orderBy('order.createdAt', 'DESC').getMany()
   }
 
   async createQuotationOrder(input: CreateQuotationOrderInput): Promise<OrderEntity> {
+    const branchId = await this.resolveBranchId(this.dataSource.manager, input.branchId)
     const repository = this.dataSource.getRepository(OrderEntity)
     const order = repository.create({
       customerName: input.customerName,
@@ -190,6 +308,7 @@ export class TypeOrmOrderRepository implements OrderRepository {
       email: input.email,
       deliveryAddress: input.deliveryAddress,
       orderType: input.orderType,
+      branchId,
       mtnTransactionId: input.mtnTransactionId,
       status: 'WAITING_APPROVAL',
       paymentStatus: 'WAITING_APPROVAL',
@@ -219,6 +338,7 @@ export class TypeOrmOrderRepository implements OrderRepository {
       const messageRepository = manager.getRepository(OrderMessageEntity)
       const orderItemRepository = manager.getRepository(OrderItemEntity)
 
+      const branchId = await this.resolveBranchId(manager, input.branchId)
       const targetBudget = input.targetBudget && Number(input.targetBudget) > 0 ? Number(input.targetBudget) : 0
       const order = orderRepository.create({
         customerName: input.customerName,
@@ -226,6 +346,7 @@ export class TypeOrmOrderRepository implements OrderRepository {
         email: input.email,
         deliveryAddress: input.deliveryAddress,
         orderType: 'sourcing',
+        branchId,
         status: 'RECEIVED',
         paymentStatus: 'UNPAID',
         paymentMethod: 'mtn',
@@ -276,12 +397,14 @@ export class TypeOrmOrderRepository implements OrderRepository {
       const messageRepository = manager.getRepository(OrderMessageEntity)
       const orderItemRepository = manager.getRepository(OrderItemEntity)
 
+      const branchId = await this.resolveBranchId(manager, input.branchId)
       const order = orderRepository.create({
         customerName: input.customerName,
         phone: input.phone,
         email: input.email,
         deliveryAddress: input.deliveryAddress,
         orderType: 'shipping',
+        branchId,
         status: 'RECEIVED',
         paymentStatus: 'UNPAID',
         paymentMethod: 'mtn',
@@ -355,6 +478,7 @@ export class TypeOrmOrderRepository implements OrderRepository {
       senderId: input.senderId || null,
       message: input.message,
       attachments: input.attachments || [],
+      deliveredAt: new Date(),
     })
     const saved = await messageRepo.save(msg)
 
@@ -368,6 +492,20 @@ export class TypeOrmOrderRepository implements OrderRepository {
     }
 
     return saved
+  }
+
+  async markThreadMessagesRead(orderId: string, readerType: 'staff' | 'customer'): Promise<number> {
+    const targetSenderType = readerType === 'staff' ? 'customer' : 'staff'
+    const result = await this.dataSource.query(
+      `UPDATE order_messages
+       SET read_at = now(),
+           delivered_at = COALESCE(delivered_at, now())
+       WHERE order_id = $1
+         AND sender_type = $2
+         AND read_at IS NULL`,
+      [orderId, targetSenderType],
+    )
+    return Array.isArray(result) && typeof result[1] === 'number' ? result[1] : 0
   }
 
   async createOrderQuotation(input: CreateOrderQuotationInput): Promise<OrderQuotationEntity> {
@@ -468,7 +606,10 @@ export class TypeOrmOrderRepository implements OrderRepository {
   }
 
   findById(id: string): Promise<OrderEntity | null> {
-    return this.dataSource.getRepository(OrderEntity).findOne({ where: { id }, relations: { items: true } })
+    return this.dataSource.getRepository(OrderEntity).findOne({
+      where: { id },
+      relations: { items: true, branch: true, batch: true },
+    })
   }
 
   async update(id: string, values: OrderUpdates): Promise<OrderEntity | null> {

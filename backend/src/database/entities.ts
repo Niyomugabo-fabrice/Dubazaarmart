@@ -13,15 +13,23 @@ import { AnnouncementEntity } from '../modules/settings/infrastructure/persisten
 import { TestimonialEntity } from '../modules/testimonials/infrastructure/persistence/typeorm/testimonial.entity'
 import { CategoryImageEntity } from '../modules/categories/infrastructure/persistence/typeorm/category-image.entity'
 import { HeroSlideEntity } from '../modules/heroes/infrastructure/persistence/typeorm/hero-slide.entity'
+import { FreightBatchEntity } from '../modules/batches/infrastructure/persistence/typeorm/freight-batch.entity'
+import { CustomerEntity } from '../modules/customer/infrastructure/persistence/typeorm/customer.entity'
+import { NotificationEntity } from '../modules/customer/infrastructure/persistence/typeorm/notification.entity'
+import { BranchEntity } from '../modules/branches/infrastructure/persistence/typeorm/branch.entity'
 
 export const databaseEntities = [
+  BranchEntity,
   UserEntity,
+  CustomerEntity,
+  NotificationEntity,
   AuditLogEntity,
   ProductEntity,
   OrderEntity,
   OrderItemEntity,
   OrderMessageEntity,
   OrderQuotationEntity,
+  FreightBatchEntity,
   StockMovementEntity,
   CompanyOrderEntity,
   CompanyOrderItemEntity,

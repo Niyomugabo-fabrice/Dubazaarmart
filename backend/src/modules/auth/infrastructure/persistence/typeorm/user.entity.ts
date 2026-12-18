@@ -1,5 +1,6 @@
-import { Column, CreateDateColumn, DeleteDateColumn, Entity, Index, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm'
+import { Column, CreateDateColumn, DeleteDateColumn, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm'
 import type { StaffPermission, UserRole, UserStatus } from '../../../domain/user-account'
+import { BranchEntity } from '../../../../branches/infrastructure/persistence/typeorm/branch.entity'
 
 @Entity({ name: 'users' })
 @Index('users_role_status_idx', ['role', 'status'])
@@ -37,6 +38,13 @@ export class UserEntity {
 
   @Column({ type: 'jsonb', default: () => "'[]'::jsonb" })
   permissions!: StaffPermission[]
+
+  @Column({ name: 'branch_id', type: 'uuid', nullable: true })
+  branchId!: string | null
+
+  @ManyToOne(() => BranchEntity, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'branch_id' })
+  branch!: BranchEntity | null
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date

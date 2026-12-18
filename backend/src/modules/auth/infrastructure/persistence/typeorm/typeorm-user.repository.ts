@@ -26,6 +26,7 @@ export class TypeOrmUserRepository implements UserRepository {
 
   async findByEmail(email: string): Promise<UserAccount | null> {
     const user = await this.users.createQueryBuilder('user')
+      .leftJoinAndSelect('user.branch', 'branch')
       .addSelect('user.passwordHash')
       .where('LOWER(user.email) = LOWER(:email)', { email: email.trim() })
       .getOne()
@@ -34,6 +35,7 @@ export class TypeOrmUserRepository implements UserRepository {
 
   async findById(id: string): Promise<UserAccount | null> {
     const user = await this.users.createQueryBuilder('user')
+      .leftJoinAndSelect('user.branch', 'branch')
       .addSelect('user.passwordHash')
       .where('user.id = :id', { id })
       .getOne()
@@ -41,12 +43,16 @@ export class TypeOrmUserRepository implements UserRepository {
   }
 
   async findIdentityById(id: string): Promise<UserIdentity | null> {
-    const user = await this.users.findOneBy({ id })
+    const user = await this.users.createQueryBuilder('user')
+      .leftJoinAndSelect('user.branch', 'branch')
+      .where('user.id = :id', { id })
+      .getOne()
     return user ? this.toIdentity(user) : null
   }
 
   async listManagedUsers(query: StaffListQuery): Promise<StaffListResult> {
     const builder = this.users.createQueryBuilder('user')
+      .leftJoinAndSelect('user.branch', 'branch')
       .where('user.role IN (:...roles)', { roles: ['STAFF', 'MANAGER'] })
 
     if (query.status) builder.andWhere('user.status = :status', { status: query.status })
@@ -81,6 +87,7 @@ export class TypeOrmUserRepository implements UserRepository {
       passwordHash: record.passwordHash,
       role: 'STAFF',
       workerRole: record.workerRole || 'STAFF',
+      branchId: record.branchId || null,
       status: record.status,
       emailVerified: record.emailVerified ?? false,
       permissions: record.permissions ?? [],
@@ -120,6 +127,7 @@ export class TypeOrmUserRepository implements UserRepository {
     if (values.lastName !== undefined) user.lastName = values.lastName.trim()
     if (values.phoneNumber !== undefined) user.phoneNumber = values.phoneNumber?.trim() || null
     if (values.workerRole !== undefined) user.workerRole = values.workerRole
+    if (values.branchId !== undefined) user.branchId = values.branchId || null
     if (values.permissions !== undefined) user.permissions = values.permissions
     if (values.emailVerified !== undefined) user.emailVerified = values.emailVerified
     if (values.status !== undefined) user.status = values.status
@@ -185,6 +193,8 @@ export class TypeOrmUserRepository implements UserRepository {
       phoneNumber: user.phoneNumber,
       role: user.role,
       workerRole: user.workerRole ?? (user.role === 'MANAGER' ? 'MANAGER' : 'STAFF'),
+      branchId: user.branchId ?? null,
+      branchName: user.branch ? user.branch.name : null,
       status: user.status,
       emailVerified: user.emailVerified,
       permissions: Array.isArray(user.permissions) ? (user.permissions as StaffPermission[]) : [],

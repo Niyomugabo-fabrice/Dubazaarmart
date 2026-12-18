@@ -1,15 +1,19 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { useToast } from "../components/ui/Toast"
 import AcceptQuotationModal from "../components/AcceptQuotationModal"
 import OrderThreadModal from "../components/OrderThreadModal"
 import { createShippingRequest } from "../lib/dashboardApi"
+import { useCustomerAuth } from "../store/customerAuthStore"
+import { getActiveBranches, type BranchRecord } from "../lib/branchesApi"
 
 export default function ShippingPage() {
   const toast = useToast()
+  const { customer } = useCustomerAuth()
+  const [branches, setBranches] = useState<BranchRecord[]>([])
   const [submitting, setSubmitting] = useState(false)
   const [createdOrder, setCreatedOrder] = useState<{ id: string; trackingNumber?: string } | null>(null)
   const [isAcceptQuoteOpen, setIsAcceptQuoteOpen] = useState(false)
@@ -21,10 +25,37 @@ export default function ShippingPage() {
     pickupAddress: "",
     deliveryAddress: "",
     freightType: "Air",
+    branchId: "",
     fullName: "",
     phone: "",
     email: "",
   })
+
+  useEffect(() => {
+    getActiveBranches()
+      .then((b) => {
+        setBranches(b)
+        if (customer?.branchId) {
+          setQuoteForm((f) => ({ ...f, branchId: customer.branchId || "" }))
+        } else if (b.length > 0) {
+          const defaultBranch = b.find((br) => br.isDefault) || b[0]
+          setQuoteForm((f) => ({ ...f, branchId: f.branchId || defaultBranch.id }))
+        }
+      })
+      .catch((err) => console.error("Failed to load branches:", err))
+  }, [customer?.branchId])
+
+  useEffect(() => {
+    if (customer) {
+      setQuoteForm((f) => ({
+        ...f,
+        fullName: f.fullName || customer.name || "",
+        phone: f.phone || customer.phone || "",
+        email: f.email || customer.email || "",
+        branchId: f.branchId || customer.branchId || "",
+      }))
+    }
+  }, [customer])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -47,6 +78,7 @@ export default function ShippingPage() {
         pickupAddress: quoteForm.pickupAddress.trim(),
         deliveryAddress: quoteForm.deliveryAddress.trim(),
         freightType: quoteForm.freightType as "Air" | "Sea",
+        branchId: quoteForm.branchId || customer?.branchId || undefined,
         fullName: quoteForm.fullName.trim(),
         customerName: quoteForm.fullName.trim(),
         phone: quoteForm.phone.trim(),
@@ -72,6 +104,7 @@ export default function ShippingPage() {
       pickupAddress: "",
       deliveryAddress: "",
       freightType: "Air",
+      branchId: customer?.branchId || "",
       fullName: "",
       phone: "",
       email: "",
@@ -340,6 +373,25 @@ export default function ShippingPage() {
                     placeholder="yourname@example.com"
                     className="w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 text-sm text-[#0A1F44] focus:border-[#FF6A00] focus:bg-white"
                   />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label htmlFor="ship-branch" className="mb-1.5 block text-xs font-semibold text-[#0A1F44]">
+                    Assigned Dubazaar Branch / Hub
+                  </label>
+                  <select
+                    id="ship-branch"
+                    value={quoteForm.branchId}
+                    onChange={(e) => setQuoteForm({ ...quoteForm, branchId: e.target.value })}
+                    className="w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 text-sm text-[#0A1F44] focus:border-[#FF6A00] focus:bg-white"
+                  >
+                    <option value="">Select Branch (or default)</option>
+                    {branches.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name} ({b.district}) {b.isDefault ? "• Head Office" : ""}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 <div className="sm:col-span-2 mt-2">

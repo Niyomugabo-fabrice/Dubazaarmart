@@ -139,13 +139,13 @@ export default function PaymentApprovalsPanel({ onPaymentProcessed }: PaymentApp
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="badge mb-2" style={{ color: "#FF6A00" }}>
+          <div className="mb-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#1565e0]">
             FINANCE & VERIFICATION
           </div>
-          <h1 className="text-3xl font-bold tracking-tight text-[#111111] sm:text-4xl">
+          <h1 className="text-[28px] sm:text-[32px] font-bold tracking-[-0.01em] text-[#0f1b33]">
             Payment Approvals
           </h1>
-          <p className="mt-2 text-sm text-[#0B5B24]">
+          <p className="mt-1 text-[13px] text-[#5b6b86]">
             Review, verify, and approve incoming MTN Mobile Money customer payments.
           </p>
         </div>
@@ -155,7 +155,7 @@ export default function PaymentApprovalsPanel({ onPaymentProcessed }: PaymentApp
             type="button"
             onClick={loadApprovals}
             disabled={loading}
-            className="flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-50"
+            className="admin-btn-secondary flex items-center gap-1.5 px-4 py-2 text-xs font-semibold disabled:opacity-50"
           >
             <span className={loading ? "animate-spin" : ""}>🔄</span> Refresh List
           </button>
@@ -164,34 +164,34 @@ export default function PaymentApprovalsPanel({ onPaymentProcessed }: PaymentApp
 
       {/* Overview Stat Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-5">
-          <div className="text-xs font-bold uppercase tracking-wider text-amber-800">
+        <div className="admin-card admin-card-hover">
+          <div className="text-xs font-semibold uppercase tracking-wider text-[#ff8a00]">
             Pending Payment Approvals
           </div>
-          <div className="mt-2 text-3xl font-black text-amber-950">
+          <div className="mt-2 text-[28px] font-bold text-[#0f1b33]">
             {approvals.length}
           </div>
-          <p className="mt-1 text-xs text-amber-700">Orders awaiting MTN transaction verification</p>
+          <p className="mt-1 text-xs text-[#5b6b86]">Orders awaiting MTN transaction verification</p>
         </div>
 
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5">
-          <div className="text-xs font-bold uppercase tracking-wider text-emerald-800">
+        <div className="admin-card admin-card-hover">
+          <div className="text-xs font-semibold uppercase tracking-wider text-[#15924d]">
             Total Pending Value
           </div>
-          <div className="mt-2 text-3xl font-black text-emerald-950">
+          <div className="mt-2 text-[28px] font-bold text-[#0f1b33]">
             {formatPrice(totalPendingAmount)}
           </div>
-          <p className="mt-1 text-xs text-emerald-700">Value of payments awaiting approval</p>
+          <p className="mt-1 text-xs text-[#5b6b86]">Value of payments awaiting approval</p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:col-span-2 lg:col-span-1">
-          <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
+        <div className="admin-card admin-card-hover sm:col-span-2 lg:col-span-1">
+          <div className="text-xs font-semibold uppercase tracking-wider text-[#5b6b86]">
             Merchant MoMo Account
           </div>
-          <div className="mt-2 font-mono text-lg font-black text-[#FF6A00] select-all">
+          <div className="mt-2 font-mono text-lg font-bold text-[#1565e0] select-all">
             *182*8*1*0789545954#
           </div>
-          <p className="mt-1 text-xs text-slate-600">Merchant: DubazaarMart (+250 789 545 954)</p>
+          <p className="mt-1 text-xs text-[#5b6b86]">Merchant: DubazaarMart (+250 789 545 954)</p>
         </div>
       </div>
 
@@ -201,13 +201,13 @@ export default function PaymentApprovalsPanel({ onPaymentProcessed }: PaymentApp
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search by order ID, customer, phone, or MTN transaction ID…"
-          className="w-full max-w-md rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-[#111111] shadow-sm focus:border-[#FF6A00] focus:ring-1 focus:ring-[#FF6A00]"
+          className="w-full max-w-md rounded-xl px-4 py-2.5 text-sm"
         />
         {search && (
           <button
             type="button"
             onClick={() => setSearch("")}
-            className="text-xs text-slate-500 hover:text-slate-800"
+            className="text-xs font-medium text-[#5b6b86] hover:text-[#0f1b33]"
           >
             Clear
           </button>
@@ -216,12 +216,12 @@ export default function PaymentApprovalsPanel({ onPaymentProcessed }: PaymentApp
 
       {/* Error state */}
       {error && (
-        <div className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-800 flex justify-between items-center">
+        <div className="rounded-2xl border border-[#e02424]/25 bg-[#fde4e4] p-4 text-sm text-[#e02424] flex justify-between items-center">
           <span>Failed to load approvals: {error}</span>
           <button
             type="button"
             onClick={loadApprovals}
-            className="rounded-lg bg-red-200 px-3 py-1 font-bold text-red-900 hover:bg-red-300 text-xs"
+            className="admin-btn-secondary px-3 py-1 text-xs font-semibold"
           >
             Retry
           </button>
@@ -229,26 +229,26 @@ export default function PaymentApprovalsPanel({ onPaymentProcessed }: PaymentApp
       )}
 
       {/* Approvals Table */}
-      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="admin-panel overflow-x-auto">
         <table className="w-full min-w-[850px] text-left text-sm">
-          <thead className="bg-slate-100 text-xs font-bold uppercase tracking-wide text-slate-600">
+          <thead className="border-b border-[#eef2f8] bg-[#f4f7fc] text-[12px] font-semibold uppercase tracking-[0.04em] text-[#5b6b86]">
             <tr>
-              <th className="px-4 py-3">Order / Ref</th>
-              <th className="px-4 py-3">Type</th>
-              <th className="px-4 py-3">Customer</th>
-              <th className="px-4 py-3">Phone</th>
-              <th className="px-4 py-3 text-right">Amount</th>
-              <th className="px-4 py-3">MTN Transaction ID</th>
-              <th className="px-4 py-3">Submitted</th>
-              <th className="px-4 py-3 text-right">Actions</th>
+              <th className="px-4 py-3.5">Order / Ref</th>
+              <th className="px-4 py-3.5">Type</th>
+              <th className="px-4 py-3.5">Customer</th>
+              <th className="px-4 py-3.5">Phone</th>
+              <th className="px-4 py-3.5 text-right">Amount</th>
+              <th className="px-4 py-3.5">MTN Transaction ID</th>
+              <th className="px-4 py-3.5">Submitted</th>
+              <th className="px-4 py-3.5 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-200">
+          <tbody className="divide-y divide-[#f0f3f9]">
             {loading && (
               <tr>
-                <td colSpan={8} className="px-4 py-12 text-center text-slate-500">
+                <td colSpan={8} className="px-4 py-12 text-center text-[#5b6b86]">
                   <div className="inline-flex items-center gap-2">
-                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-400 border-t-transparent" />
+                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#1565e0] border-t-transparent" />
                     <span>Loading payment approvals…</span>
                   </div>
                 </td>
@@ -258,13 +258,13 @@ export default function PaymentApprovalsPanel({ onPaymentProcessed }: PaymentApp
             {!loading && filtered.length === 0 && (
               <tr>
                 <td colSpan={8} className="px-4 py-14 text-center">
-                  <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-2xl text-emerald-700">
+                  <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-[#dcf7e8] text-2xl text-[#15924d]">
                     ✓
                   </div>
-                  <h3 className="font-bold text-base text-slate-900">
+                  <h3 className="font-semibold text-base text-[#0f1b33]">
                     {search ? "No matching pending approvals" : "All payments verified!"}
                   </h3>
-                  <p className="mt-1 text-xs text-slate-500 max-w-sm mx-auto">
+                  <p className="mt-1 text-xs text-[#5b6b86] max-w-sm mx-auto">
                     {search
                       ? "Try adjusting your search terms to find the order."
                       : "There are currently no MTN Mobile Money payments awaiting admin approval."}
@@ -279,21 +279,21 @@ export default function PaymentApprovalsPanel({ onPaymentProcessed }: PaymentApp
                 const isProcessing = actionLoadingId === order.id
 
                 return (
-                  <tr key={order.id} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="whitespace-nowrap px-4 py-3 font-mono text-xs font-bold text-slate-900">
+                  <tr key={order.id} className="hover:bg-[#f8faff] transition-colors">
+                    <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs font-bold text-[#0f1b33]">
                       #{order.id.slice(0, 10)}
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
+                    <td className="px-4 py-3.5 whitespace-nowrap">
                       <span
-                        className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${badge.bg}`}
+                        className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${badge.bg}`}
                       >
                         {badge.label}
                       </span>
                     </td>
-                    <td className="px-4 py-3 font-semibold text-slate-900">
+                    <td className="px-4 py-3.5 font-semibold text-[#0f1b33]">
                       {order.customerName}
                     </td>
-                    <td className="px-4 py-3 text-xs whitespace-nowrap text-slate-700">
+                    <td className="px-4 py-3.5 text-xs whitespace-nowrap text-[#5b6b86]">
                       {order.phone ? (
                         <div className="flex items-center gap-1.5">
                           <span>{order.phone}</span>
@@ -301,52 +301,52 @@ export default function PaymentApprovalsPanel({ onPaymentProcessed }: PaymentApp
                             href={`https://wa.me/${order.phone.replace(/[^0-9]/g, "")}`}
                             target="_blank"
                             rel="noreferrer"
-                            className="rounded p-1 text-emerald-600 hover:bg-emerald-50"
+                            className="rounded-full p-1 text-[#15924d] hover:bg-[#dcf7e8]"
                             title="Chat on WhatsApp"
                           >
                             💬
                           </a>
                         </div>
                       ) : (
-                        <span className="text-slate-400">—</span>
+                        <span className="text-[#5b6b86]">—</span>
                       )}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-right font-bold text-[#FF6A00]">
+                    <td className="whitespace-nowrap px-4 py-3.5 text-right font-bold text-[#1565e0]">
                       {formatPrice(order.total)}
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
+                    <td className="px-4 py-3.5 whitespace-nowrap">
                       {order.mtnTransactionId ? (
-                        <div className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1">
-                          <span className="font-mono text-xs font-bold text-amber-950 select-all">
+                        <div className="inline-flex items-center gap-1.5 rounded-full border border-[#ff8a00]/30 bg-[#fff1e0] px-3 py-1">
+                          <span className="font-mono text-xs font-bold text-[#c26100] select-all">
                             {order.mtnTransactionId}
                           </span>
                           <button
                             type="button"
                             onClick={() => copyToClipboard(order.mtnTransactionId!)}
-                            className="text-[10px] text-amber-700 hover:text-amber-900 font-bold"
+                            className="text-[10px] text-[#c26100] hover:text-[#0f1b33] font-bold"
                             title="Copy Transaction ID"
                           >
                             {copiedTxId === order.mtnTransactionId ? "✓" : "📋"}
                           </button>
                         </div>
                       ) : (
-                        <span className="text-xs italic text-slate-400">Not provided</span>
+                        <span className="text-xs italic text-[#5b6b86]">Not provided</span>
                       )}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-500">
+                    <td className="whitespace-nowrap px-4 py-3.5 text-xs text-[#5b6b86]">
                       {new Intl.DateTimeFormat("en-RW", {
                         dateStyle: "short",
                         timeStyle: "short",
                         timeZone: "Africa/Kigali",
                       }).format(new Date(order.createdAt))}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-right">
+                    <td className="whitespace-nowrap px-4 py-3.5 text-right">
                       <div className="flex items-center justify-end gap-2">
                         <button
                           type="button"
                           disabled={isProcessing}
                           onClick={() => handleApprove(order)}
-                          className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-emerald-700 disabled:opacity-50"
+                          className="rounded-full bg-[#15924d] px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-[#117a40] disabled:opacity-50 transition"
                         >
                           {isProcessing ? "Approving…" : "✓ Approve"}
                         </button>
@@ -358,7 +358,7 @@ export default function PaymentApprovalsPanel({ onPaymentProcessed }: PaymentApp
                             setRejectionReason(REJECTION_PRESETS[0])
                             setCustomReason("")
                           }}
-                          className="rounded-lg border border-red-300 bg-red-50 px-2.5 py-1.5 text-xs font-bold text-red-700 hover:bg-red-100 disabled:opacity-50"
+                          className="admin-btn-danger px-3 py-1.5 text-xs disabled:opacity-50"
                         >
                           ✕ Reject
                         </button>
@@ -373,35 +373,35 @@ export default function PaymentApprovalsPanel({ onPaymentProcessed }: PaymentApp
 
       {/* Reject Modal */}
       {orderToReject && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
-            <div className="mb-4 flex items-center justify-between border-b pb-3">
-              <h3 className="text-base font-bold text-slate-900">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-[#0a1f44]/65 p-4 backdrop-blur-xs">
+          <div className="admin-modal-surface w-full max-w-md p-6">
+            <div className="mb-4 flex items-center justify-between border-b border-[#eef2f8] pb-3">
+              <h3 className="text-base font-bold text-[#0f1b33]">
                 Reject Payment · Order #{orderToReject.id.slice(0, 8)}
               </h3>
               <button
                 type="button"
                 onClick={() => setOrderToReject(null)}
-                className="text-slate-400 hover:text-slate-600"
+                className="rounded-full p-1 text-[#5b6b86] hover:bg-[#f4f7fc] hover:text-[#0f1b33]"
               >
                 ✕
               </button>
             </div>
 
-            <div className="mb-4 text-xs text-slate-600 space-y-1">
-              <div>Customer: <strong>{orderToReject.customerName}</strong> ({orderToReject.phone})</div>
-              <div>Amount: <strong className="text-[#FF6A00]">{formatPrice(orderToReject.total)}</strong></div>
-              <div>Submitted MTN Ref: <strong className="font-mono">{orderToReject.mtnTransactionId || "None"}</strong></div>
+            <div className="mb-4 text-xs text-[#5b6b86] space-y-1">
+              <div>Customer: <strong className="text-[#0f1b33]">{orderToReject.customerName}</strong> ({orderToReject.phone})</div>
+              <div>Amount: <strong className="text-[#1565e0]">{formatPrice(orderToReject.total)}</strong></div>
+              <div>Submitted MTN Ref: <strong className="font-mono text-[#0f1b33]">{orderToReject.mtnTransactionId || "None"}</strong></div>
             </div>
 
             <div className="space-y-3 mb-5">
-              <label className="block text-xs font-bold text-slate-700">
+              <label className="block text-xs font-semibold text-[#5b6b86]">
                 Select Rejection Reason:
               </label>
               {REJECTION_PRESETS.map((preset) => (
                 <label
                   key={preset}
-                  className="flex items-center gap-2 text-xs text-slate-800 cursor-pointer p-2 rounded-lg border border-slate-200 hover:bg-slate-50"
+                  className="flex items-center gap-2 text-xs text-[#0f1b33] cursor-pointer p-2.5 rounded-xl border border-[#dfe6f1] bg-[#f4f7fc] hover:bg-[#e6efff]/50 transition"
                 >
                   <input
                     type="radio"
@@ -414,7 +414,7 @@ export default function PaymentApprovalsPanel({ onPaymentProcessed }: PaymentApp
               ))}
 
               <div>
-                <label htmlFor="custom-reject-reason" className="block text-xs font-bold text-slate-700 mb-1">
+                <label htmlFor="custom-reject-reason" className="block text-xs font-semibold text-[#5b6b86] mb-1">
                   Or Custom Reason:
                 </label>
                 <textarea
@@ -423,7 +423,7 @@ export default function PaymentApprovalsPanel({ onPaymentProcessed }: PaymentApp
                   value={customReason}
                   onChange={(e) => setCustomReason(e.target.value)}
                   placeholder="Optional details for the customer…"
-                  className="w-full rounded-xl border border-slate-300 p-2.5 text-xs text-slate-800 focus:border-red-500"
+                  className="w-full rounded-xl p-2.5 text-xs"
                 />
               </div>
             </div>
@@ -432,7 +432,7 @@ export default function PaymentApprovalsPanel({ onPaymentProcessed }: PaymentApp
               <button
                 type="button"
                 onClick={() => setOrderToReject(null)}
-                className="flex-1 rounded-xl border border-slate-300 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100"
+                className="admin-btn-secondary flex-1 py-2.5 text-xs font-semibold"
               >
                 Cancel
               </button>
@@ -440,7 +440,7 @@ export default function PaymentApprovalsPanel({ onPaymentProcessed }: PaymentApp
                 type="button"
                 disabled={Boolean(actionLoadingId)}
                 onClick={handleConfirmReject}
-                className="flex-1 rounded-xl bg-red-600 py-2.5 text-xs font-bold text-white hover:bg-red-700 disabled:opacity-50"
+                className="flex-1 rounded-full bg-[#e02424] py-2.5 text-xs font-semibold text-white hover:bg-[#c81e1e] disabled:opacity-50 transition"
               >
                 {actionLoadingId ? "Rejecting…" : "Confirm Rejection"}
               </button>

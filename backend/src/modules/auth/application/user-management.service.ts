@@ -55,6 +55,7 @@ export class UserManagementService {
         phoneNumber: dto.phoneNumber,
         passwordHash: await bcrypt.hash(dto.password, 12),
         workerRole,
+        branchId: dto.branchId || null,
         status,
         emailVerified: status === 'ACTIVE',
         permissions,
@@ -72,6 +73,7 @@ export class UserManagementService {
           email: user.email,
           role: user.role,
           workerRole: user.workerRole,
+          branchId: user.branchId,
           permissions: user.permissions,
           status: user.status,
         },
@@ -103,6 +105,7 @@ export class UserManagementService {
         {
           role: existing.role,
           workerRole: existing.workerRole,
+          branchId: existing.branchId,
           permissions: existing.permissions,
           status: existing.status,
           email: existing.email,
@@ -110,6 +113,7 @@ export class UserManagementService {
         {
           role: user.role,
           workerRole: user.workerRole,
+          branchId: user.branchId,
           permissions: user.permissions,
           status: user.status,
           email: user.email,
@@ -117,7 +121,12 @@ export class UserManagementService {
       )
 
       const isPermissionChange = changes.oldValues.permissions !== undefined || changes.oldValues.workerRole !== undefined
-      const action = isPermissionChange ? 'staff.permissions_changed' : 'staff.updated'
+      const isBranchChange = changes.oldValues.branchId !== undefined
+      const action = isPermissionChange
+        ? 'staff.permissions_changed'
+        : isBranchChange
+        ? 'staff.branch_assigned'
+        : 'staff.updated'
 
       await this.audit.record({
         actorUserId: actor.id,

@@ -9,6 +9,7 @@ export interface CreateUserRecord {
   phoneNumber?: string | null
   passwordHash: string
   workerRole?: string | null
+  branchId?: string | null
   status: UserStatus
   emailVerified?: boolean
   permissions?: StaffPermission[]
@@ -20,6 +21,7 @@ export interface UpdateStaffRecord {
   email?: string
   phoneNumber?: string | null
   workerRole?: string | null
+  branchId?: string | null
   emailVerified?: boolean
   status?: UserStatus
   permissions?: StaffPermission[]

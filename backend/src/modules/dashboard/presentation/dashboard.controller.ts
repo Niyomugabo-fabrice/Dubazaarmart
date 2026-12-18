@@ -19,8 +19,15 @@ export class DashboardController {
   constructor(private readonly dashboard: DashboardService) {}
 
   @Get()
-  getDashboard(@Query('range') range: string | undefined, @Req() request: Request) {
-    const includeCustomerDetails = (request as AuthenticatedRequest).user.role === 'MANAGER'
-    return this.dashboard.getDashboard(range, includeCustomerDetails)
+  getDashboard(
+    @Query('range') range: string | undefined,
+    @Query('branchId') branchId: string | undefined,
+    @Req() request: Request,
+  ) {
+    const user = (request as AuthenticatedRequest).user
+    const includeCustomerDetails = user.role === 'MANAGER'
+    // If user is staff with a branch assigned, enforce their branch
+    const effectiveBranchId = (user.role === 'STAFF' && user.branchId) ? user.branchId : branchId
+    return this.dashboard.getDashboard(range, includeCustomerDetails, effectiveBranchId)
   }
 }

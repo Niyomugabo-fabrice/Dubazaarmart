@@ -17,6 +17,11 @@ export class CreateStaffDto extends RegisterStaffDto {
   @IsString()
   workerRole?: string
 
+  @ApiPropertyOptional({ description: 'Branch ID assigned to this staff member' })
+  @IsOptional()
+  @IsString()
+  branchId?: string
+
   @ApiPropertyOptional({ type: [String] })
   @IsOptional()
   @IsArray()
@@ -54,6 +59,11 @@ export class UpdateStaffDto {
   @IsOptional()
   @IsString()
   workerRole?: string
+
+  @ApiPropertyOptional({ description: 'Branch ID assigned to this staff member' })
+  @IsOptional()
+  @IsString()
+  branchId?: string
 
   @ApiPropertyOptional({ enum: USER_STATUSES })
   @IsOptional()

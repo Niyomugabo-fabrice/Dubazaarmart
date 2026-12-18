@@ -11,6 +11,7 @@ import {
   type AdminOrder,
 } from "../lib/dashboardApi"
 import { useToast } from "./ui/Toast"
+import MessageStatusTicks from "./MessageStatusTicks"
 
 interface OrderThreadModalProps {
   orderId: string
@@ -84,7 +85,7 @@ export default function OrderThreadModal({
     try {
       setLoading(true)
       setError(null)
-      const res = await fetchOrderThread(orderId)
+      const res = await fetchOrderThread(orderId, isStaffMode)
       setOrder(res.order)
       setMessages(res.messages)
       setQuotations(res.quotations)
@@ -110,21 +111,37 @@ export default function OrderThreadModal({
   async function handleSendMessage(e: React.FormEvent) {
     e.preventDefault()
     if (!newMsg.trim() || sendingMsg) return
+    const text = newMsg.trim()
+    const tempId = `temp-${Date.now()}`
+    const optimisticMsg: OrderMessage = {
+      id: tempId,
+      orderId,
+      senderType: isStaffMode ? "staff" : "customer",
+      senderName: isStaffMode ? "Staff" : order?.customerName || "Customer",
+      message: text,
+      attachments: [],
+      deliveredAt: null,
+      readAt: null,
+      createdAt: new Date().toISOString(),
+    }
+    setMessages((prev) => [...prev, optimisticMsg])
+    setNewMsg("")
     setSendingMsg(true)
     try {
       const res = await sendOrderMessage(
         orderId,
-        newMsg.trim(),
+        text,
         isStaffMode ? undefined : order?.customerName || "Customer",
         isStaffMode ? "staff" : "customer"
       )
-      setMessages((prev) => [...prev, res.message])
-      setNewMsg("")
+      setMessages((prev) => prev.map((msg) => (msg.id === tempId ? res.message : msg)))
       if (order && order.status === "RECEIVED") {
         setOrder({ ...order, status: "UNDER_NEGOTIATION" })
       }
       onOrderUpdated?.()
     } catch (err) {
+      setMessages((prev) => prev.filter((msg) => msg.id !== tempId))
+      setNewMsg(text)
       toast.error(err instanceof Error ? err.message : "Failed to send message", "Error")
     } finally {
       setSendingMsg(false)
@@ -185,8 +202,6 @@ export default function OrderThreadModal({
 
   if (!isOpen) return null
 
-  const latestPendingQuote = quotations.slice().reverse().find((q) => q.status === "PENDING")
-  const activeQuote = latestPendingQuote || quotations[quotations.length - 1]
   const statusBadge = order ? getStatusBadge(order.status) : { label: "...", bg: "bg-slate-100" }
   const requestDetails = order?.requestDetails as Record<string, any> | undefined
 
@@ -505,17 +520,17 @@ export default function OrderThreadModal({
 
             {/* Right Column: Negotiation Message Thread (7 cols) */}
             <div className="lg:col-span-7 flex flex-col h-[70vh]">
-              <div className="p-3.5 border-b bg-slate-50 flex items-center justify-between text-xs font-bold text-slate-700">
+              <div className="p-3.5 border-b border-[#eef2f8] bg-[#f4f7fc] flex items-center justify-between text-xs font-bold text-[#0f1b33]">
                 <span>💬 Negotiation &amp; Message Thread</span>
-                <span className="text-[11px] font-normal text-slate-500">
+                <span className="text-[11px] font-normal text-[#5b6b86]">
                   {messages.length} message{messages.length === 1 ? "" : "s"}
                 </span>
               </div>
 
               {/* Messages Area */}
-              <div className="flex-1 p-4 overflow-y-auto space-y-3 bg-slate-50/40">
+              <div className="flex-1 p-4 overflow-y-auto space-y-3 bg-[#f8faff]">
                 {messages.length === 0 ? (
-                  <div className="text-center py-12 text-xs text-slate-500">
+                  <div className="text-center py-12 text-xs text-[#5b6b86]">
                     No messages in this negotiation thread yet. Send a message below to start chatting.
                   </div>
                 ) : (
@@ -527,8 +542,8 @@ export default function OrderThreadModal({
                     if (isSystem) {
                       return (
                         <div key={m.id} className="text-center my-2">
-                          <span className="inline-block px-3 py-1.5 rounded-full text-[11px] bg-slate-200/80 text-slate-700 border border-slate-300/50">
-                            ℹ️ {m.message}
+                          <span className="inline-block px-3.5 py-1 rounded-full text-[11px] bg-white text-[#5b6b86] border border-[#dfe6f1]">
+                            {m.message}
                           </span>
                         </div>
                       )
@@ -541,26 +556,32 @@ export default function OrderThreadModal({
                         key={m.id}
                         className={`flex flex-col ${isSelf ? "items-end" : "items-start"}`}
                       >
-                        <div className="text-[10px] text-slate-500 mb-0.5 px-1 font-semibold flex items-center gap-1">
+                        <div className="text-[11px] text-[#5b6b86] mb-1 px-1 font-semibold flex items-center gap-1.5">
                           <span>{m.senderName}</span>
-                          <span className="text-[9px] uppercase font-bold text-slate-400">
-                            ({m.senderType})
-                          </span>
-                          <span>·</span>
-                          <span>
-                            {new Date(m.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                          <span
+                            className={`rounded-full px-1.5 py-0.2 text-[9px] font-bold uppercase ${
+                              isStaff
+                                ? "bg-[#e6efff] text-[#1565e0]"
+                                : "bg-[#f4f7fc] text-[#0f2a5c] border border-[#dfe6f1]"
+                            }`}
+                          >
+                            {isStaff ? "Staff" : "Client"}
                           </span>
                         </div>
                         <div
-                          className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-xs leading-relaxed shadow-2xs ${
+                          className={`max-w-[85%] rounded-2xl px-4 py-3 text-xs leading-relaxed shadow-2xs ${
                             isSelf
-                              ? "bg-[#FF6A00] text-white rounded-br-xs"
-                              : "bg-white text-slate-900 border border-slate-200 rounded-bl-xs"
+                              ? "bg-[#0f2a5c] text-white rounded-br-xs"
+                              : "bg-white text-[#0f1b33] border border-[#eef2f8] rounded-bl-xs"
                           }`}
                         >
                           <p className="whitespace-pre-wrap">{m.message}</p>
                           {m.attachments && m.attachments.length > 0 && (
-                            <div className="mt-2 pt-2 border-t border-white/20 space-y-1">
+                            <div
+                              className={`mt-2 pt-2 border-t space-y-1 ${
+                                isSelf ? "border-white/20" : "border-[#eef2f8]"
+                              }`}
+                            >
                               {m.attachments.map((att, i) => (
                                 <a
                                   key={i}
@@ -574,6 +595,26 @@ export default function OrderThreadModal({
                               ))}
                             </div>
                           )}
+                          <div
+                            className={`mt-1.5 flex items-center justify-end gap-1 text-[10px] ${
+                              isSelf ? "text-white/70" : "text-[#5b6b86]"
+                            }`}
+                          >
+                            <span>
+                              {new Date(m.createdAt).toLocaleTimeString([], {
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })}
+                            </span>
+                            {isSelf && (
+                              <MessageStatusTicks
+                                deliveredAt={m.deliveredAt}
+                                readAt={m.readAt}
+                                sending={m.id.startsWith("temp-")}
+                                variant="dark"
+                              />
+                            )}
+                          </div>
                         </div>
                       </div>
                     )

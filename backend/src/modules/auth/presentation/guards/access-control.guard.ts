@@ -47,7 +47,15 @@ function checkPermission(userPermissions: string[], required: string): boolean {
   }
 
   // Batch management aliases
+  if (required === 'batches.view' && (userPermissions.includes('batches.manage') || userPermissions.includes('orders.update') || userPermissions.includes('payments.approve'))) {
+    return true
+  }
+
   if (required.startsWith('batches.') && userPermissions.includes('batches.manage')) {
+    return true
+  }
+
+  if (required === 'orders.update' && userPermissions.includes('batches.manage')) {
     return true
   }
 

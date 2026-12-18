@@ -14,6 +14,9 @@ import { AuditModule } from './modules/audit/audit.module'
 import { TestimonialsModule } from './modules/testimonials/testimonials.module'
 import { CategoriesModule } from './modules/categories/categories.module'
 import { HeroesModule } from './modules/heroes/heroes.module'
+import { FreightBatchesModule } from './modules/batches/batches.module'
+import { CustomerModule } from './modules/customer/customer.module'
+import { BranchesModule } from './modules/branches/branches.module'
 
 @Module({
   imports: [
@@ -23,7 +26,9 @@ import { HeroesModule } from './modules/heroes/heroes.module'
       validate: validateEnvironment,
     }),
     DatabaseModule,
+    BranchesModule,
     AuthModule,
+    CustomerModule,
     ProductsModule,
     OrdersModule,
     InventoryModule,
@@ -36,6 +41,7 @@ import { HeroesModule } from './modules/heroes/heroes.module'
     TestimonialsModule,
     CategoriesModule,
     HeroesModule,
+    FreightBatchesModule,
   ],
 })
 export class AppModule {}

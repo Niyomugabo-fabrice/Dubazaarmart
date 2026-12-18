@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common'
+import { BadRequestException, ConflictException, ForbiddenException, forwardRef, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common'
 import { OrderStateConflictError } from '../domain/order.repository'
 import type { AdminOrderQuery, AdminOrderUpdates, CreateAdminOrderInput, CreateCustomerOrderInput, OrderRepository, OrderUpdates } from '../domain/order.repository'
 import { ORDER_REPOSITORY } from '../domain/order.repository'
@@ -9,6 +9,8 @@ import { AuditService } from '../../audit/application/audit.service'
 import type { OrderEntity } from '../infrastructure/persistence/typeorm/order.entity'
 import type { OrderItemEntity } from '../infrastructure/persistence/typeorm/order-item.entity'
 import type { UserIdentity } from '../../auth/domain/user-account'
+import { FreightBatchService } from '../../batches/application/freight-batch.service'
+import { CustomerNotificationService } from '../../customer/application/customer-notification.service'
 
 @Injectable()
 export class OrderService {
@@ -18,7 +20,20 @@ export class OrderService {
     private readonly products: ProductService,
     private readonly settings: SettingsService,
     private readonly audit: AuditService,
+    @Inject(forwardRef(() => FreightBatchService))
+    private readonly batches: FreightBatchService,
+    @Optional()
+    @Inject(forwardRef(() => CustomerNotificationService))
+    private readonly customerNotifications?: CustomerNotificationService,
   ) {}
+
+  private enforceBranchAccess(actor: UserIdentity | undefined, orderBranchId: string | null | undefined): void {
+    if (!actor) return
+    if (actor.role === 'MANAGER') return
+    if (actor.branchId && orderBranchId && actor.branchId !== orderBranchId) {
+      throw new ForbiddenException('Access denied. You can only view or manage orders from your assigned branch.')
+    }
+  }
 
   async createCustomerOrder(body: any) {
     if (!body || typeof body !== 'object' || Array.isArray(body)) throw new BadRequestException('Order details are required.')
@@ -60,6 +75,7 @@ export class OrderService {
       deliveryAddress: address,
       paymentMethod,
       orderType,
+      branchId: typeof body.branchId === 'string' && body.branchId.trim() ? body.branchId.trim() : null,
       mtnTransactionId,
       status,
       paymentStatus,
@@ -173,9 +189,12 @@ export class OrderService {
     }
   }
 
-  async listAdminOrders(query: Record<string, string | undefined>) {
+  async listAdminOrders(query: Record<string, string | undefined>, actor?: UserIdentity) {
     const page = Math.max(1, parseInt(query.page || '1', 10) || 1)
     const pageSize = Math.max(1, Math.min(100, parseInt(query.pageSize || '20', 10) || 20))
+    // If actor is staff with a branch assigned, lock branchId to their branch
+    const branchId = (actor?.role === 'STAFF' && actor.branchId) ? actor.branchId : (query.branchId || '')
+
     const filters: AdminOrderQuery = {
       page,
       pageSize,
@@ -184,6 +203,7 @@ export class OrderService {
       paymentStatus: query.paymentStatus || '',
       channel: query.channel || '',
       orderType: query.orderType || '',
+      branchId,
     }
     const { rows, totalOrders } = await this.orders.listAdminOrders(filters)
     const totalPages = Math.ceil(totalOrders / pageSize) || 1
@@ -213,6 +233,10 @@ export class OrderService {
       throw new BadRequestException('Order items must have a valid quantity and unit price.')
     }
     const deliveryFee = Number(body.deliveryFee) || 10000
+    const branchId = (actor?.role === 'STAFF' && actor.branchId)
+      ? actor.branchId
+      : (typeof body.branchId === 'string' && body.branchId.trim() ? body.branchId.trim() : null)
+
     const order = await this.orders.createAdminOrder({
       customerName: String(body.customerName),
       phone: String(body.phone),
@@ -222,6 +246,7 @@ export class OrderService {
       status: String(body.status || 'PENDING_PAYMENT'),
       paymentStatus: String(body.paymentStatus || 'PENDING'),
       deliveryFee,
+      branchId,
       items,
     })
     this.events.emitCreated()
@@ -252,10 +277,14 @@ export class OrderService {
     if (!status && !paymentStatus) throw new BadRequestException('Status or paymentStatus is required')
     const current = await this.orders.findById(id)
     if (!current) throw new NotFoundException('Order not found')
+    this.enforceBranchAccess(actor, current.branchId)
 
     const data: OrderUpdates = {}
     if (status) data.status = String(status)
     if (paymentStatus) data.paymentStatus = String(paymentStatus)
+    if (status === 'DELIVERED') {
+      data.paymentStatus = 'PAID'
+    }
     const order = await this.orders.update(id, data)
     if (!order) throw new NotFoundException('Order not found')
 
@@ -279,8 +308,41 @@ export class OrderService {
     return { success: true, order: serializeOrder(order) }
   }
 
+  async markDelivered(id: string, actor?: UserIdentity) {
+    const current = await this.orders.findById(id)
+    if (!current) throw new NotFoundException('Order not found')
+    this.enforceBranchAccess(actor, current.branchId)
+    if (current.status === 'DELIVERED') return { success: true, order: serializeAdminOrderListItem(current) }
+
+    const order = await this.orders.update(id, {
+      status: 'DELIVERED',
+      paymentStatus: 'PAID',
+    })
+    if (!order) throw new NotFoundException('Order not found')
+
+    this.events.emitCreated()
+
+    await this.audit.record({
+      actorUserId: actor?.id ?? null,
+      actorName: actor?.name ?? 'Staff',
+      action: 'orders.status_changed',
+      targetResource: 'orders',
+      targetId: String(order.id),
+      recordNumber: String(order.id),
+      oldValues: { status: current.status, paymentStatus: current.paymentStatus },
+      newValues: { status: 'DELIVERED', paymentStatus: 'PAID' },
+      metadata: { reason: 'Marked delivered by staff' },
+    })
+
+    return { success: true, order: serializeAdminOrderListItem(order), message: 'Order marked as Delivered.' }
+  }
+
   async updateAdminOrder(id: string, body: unknown, actor?: UserIdentity) {
     if (!isRecord(body)) throw new BadRequestException('Order changes are required.')
+
+    const current = await this.orders.findById(id)
+    if (!current) throw new NotFoundException('Order not found')
+    this.enforceBranchAccess(actor, current.branchId)
 
     const editableStatuses = new Set([
       'RECEIVED',
@@ -306,6 +368,13 @@ export class OrderService {
     if (typeof body.paymentStatus !== 'string' || !paymentStatuses.has(body.paymentStatus)) {
       throw new BadRequestException('Payment status is invalid.')
     }
+
+    // Wholesale and Shopping orders skip negotiation (fixed prices)
+    if (['wholesale', 'shopping'].includes(String(current.orderType).toLowerCase())) {
+      if (['UNDER_NEGOTIATION', 'QUOTATION_SENT'].includes(body.status)) {
+        throw new BadRequestException('Wholesale and retail shopping orders use fixed prices and skip negotiation.')
+      }
+    }
     if (!isRecord(body.deliveryAddress)) {
       throw new BadRequestException('A shipping address is required.')
     }
@@ -321,8 +390,6 @@ export class OrderService {
       deliveryAddress[key] = value.trim()
     }
 
-    const current = await this.orders.findById(id)
-    if (!current) throw new NotFoundException('Order not found')
     if (current.status === 'CANCELLED' && body.status !== 'CANCELLED') {
       throw new BadRequestException('Cancelled orders cannot be reopened.')
     }
@@ -335,8 +402,21 @@ export class OrderService {
     }
 
     try {
-      const order = await this.orders.updateAdminOrder(id, updates)
+      let order = await this.orders.updateAdminOrder(id, updates)
       if (!order) throw new NotFoundException('Order not found')
+
+      if (updates.paymentStatus === 'PAID' && current.paymentStatus !== 'PAID' && !order.batchId) {
+        try {
+          await this.batches.assignPaidOrderToOpenBatch({
+            id: String(order.id),
+            orderType: order.orderType,
+            requestDetails: order.requestDetails,
+          }, actor)
+          order = (await this.orders.findById(id)) ?? order
+        } catch (err) {
+          console.error('Failed to automatically assign paid order to batch:', err)
+        }
+      }
 
       await this.audit.record({
         actorUserId: actor?.id ?? null,
@@ -447,6 +527,7 @@ export class OrderService {
       amount,
       mtnTransactionId,
       description: typeof body.description === 'string' ? body.description.trim() : undefined,
+      branchId: typeof body.branchId === 'string' && body.branchId.trim() ? body.branchId.trim() : null,
     })
 
     this.events.emitCreated()
@@ -472,8 +553,9 @@ export class OrderService {
     return { success: true, orderId: String(order.id), order: serializeOrder(order) }
   }
 
-  async listPendingPaymentApprovals() {
-    const orders = await this.orders.listPendingPaymentApprovals()
+  async listPendingPaymentApprovals(actor?: UserIdentity) {
+    const branchId = (actor?.role === 'STAFF' && actor.branchId) ? actor.branchId : undefined
+    const orders = await this.orders.listPendingPaymentApprovals(branchId)
     return {
       count: orders.length,
       approvals: orders.map(serializeAdminOrderListItem),
@@ -483,6 +565,7 @@ export class OrderService {
   async approvePayment(id: string, actor?: UserIdentity) {
     const current = await this.orders.findById(id)
     if (!current) throw new NotFoundException('Order not found')
+    this.enforceBranchAccess(actor, current.branchId)
 
     const order = await this.orders.update(id, {
       paymentStatus: 'PAID',
@@ -492,6 +575,19 @@ export class OrderService {
       paymentRejectionReason: null,
     })
     if (!order) throw new NotFoundException('Order not found')
+
+    // Automatically join open batch if Sourcing or Shipping order
+    let refreshedOrder = order
+    try {
+      await this.batches.assignPaidOrderToOpenBatch({
+        id: String(order.id),
+        orderType: order.orderType,
+        requestDetails: order.requestDetails,
+      }, actor)
+      refreshedOrder = (await this.orders.findById(id)) ?? order
+    } catch (err) {
+      console.error('Failed to automatically assign paid order to batch:', err)
+    }
 
     this.events.emitCreated()
 
@@ -519,7 +615,7 @@ export class OrderService {
       },
     })
 
-    return { success: true, order: serializeAdminOrderListItem(order) }
+    return { success: true, order: serializeAdminOrderListItem(refreshedOrder) }
   }
 
   async rejectPayment(id: string, body: any, actor?: UserIdentity) {
@@ -528,6 +624,7 @@ export class OrderService {
       : 'Payment could not be verified on MTN MoMo statement.'
     const current = await this.orders.findById(id)
     if (!current) throw new NotFoundException('Order not found')
+    this.enforceBranchAccess(actor, current.branchId)
 
     const order = await this.orders.update(id, {
       paymentStatus: 'REJECTED',
@@ -569,8 +666,35 @@ export class OrderService {
     return this.approvePayment(id, actor)
   }
 
+  async assignOrderToBatch(id: string, body: unknown, actor?: UserIdentity) {
+    if (!isRecord(body) || typeof body.batchId !== 'string' || !body.batchId.trim()) {
+      throw new BadRequestException('A target batch is required.')
+    }
+    const current = await this.orders.findById(id)
+    if (!current) throw new NotFoundException('Order not found')
+    this.enforceBranchAccess(actor, current.branchId)
+    if (current.status === 'CANCELLED') {
+      throw new BadRequestException('Cancelled orders cannot be added to a batch.')
+    }
+    if (current.paymentStatus !== 'PAID') {
+      throw new BadRequestException('Only paid orders can be added to a batch.')
+    }
+
+    const batch = await this.batches.assignOrderToBatchById(id, body.batchId.trim(), actor)
+    const updatedOrder = (await this.orders.findById(id)) ?? current
+    this.events.emitCreated()
+
+    return {
+      success: true,
+      order: serializeAdminOrderListItem(updatedOrder),
+      batch,
+    }
+  }
+
   async cancel(id: string, reason?: string, actor?: UserIdentity) {
     const current = await this.orders.findById(id)
+    if (!current) throw new NotFoundException('Order not found')
+    this.enforceBranchAccess(actor, current.branchId)
     const order = await this.orders.cancel(id, reason || 'Cancelled by admin')
     if (!order) throw new NotFoundException('Order not found')
 
@@ -595,6 +719,9 @@ export class OrderService {
   }
 
   async remove(id: string, actor?: UserIdentity) {
+    const current = await this.orders.findById(id)
+    if (!current) throw new NotFoundException('Order not found')
+    this.enforceBranchAccess(actor, current.branchId)
     if (!(await this.orders.archive(id))) throw new NotFoundException('Order not found')
 
     await this.audit.record({
@@ -641,6 +768,7 @@ export class OrderService {
       phone,
       email,
       deliveryAddress,
+      branchId: typeof body.branchId === 'string' && body.branchId.trim() ? body.branchId.trim() : null,
     })
 
     this.events.emitCreated()
@@ -700,6 +828,7 @@ export class OrderService {
       customerName,
       phone,
       email,
+      branchId: typeof body.branchId === 'string' && body.branchId.trim() ? body.branchId.trim() : null,
     })
 
     this.events.emitCreated()
@@ -730,7 +859,68 @@ export class OrderService {
     }
   }
 
-  async getOrderThread(orderId: string) {
+  async listAdminMessageThreads(
+    query: { search?: string; filter?: string; branchId?: string },
+    actor?: UserIdentity,
+  ) {
+    const branchId = actor?.role === 'STAFF' && actor.branchId ? actor.branchId : query.branchId || ''
+    const { threads, awaitingReplyCount } = await this.orders.listMessageThreads({
+      search: query.search || '',
+      filter: query.filter || 'ALL',
+      branchId,
+    })
+
+    return {
+      threads: threads.map(({ order, messageCount, lastMessage, lastSenderType, lastSenderName, lastMessageAt, lastMessageDeliveredAt, lastMessageReadAt }) => {
+        const itemsSummary = (order.items ?? [])
+          .map((item) => `${item.productName}${item.quantity > 1 ? ` ×${item.quantity}` : ''}`)
+          .join(', ')
+        return {
+          orderId: String(order.id),
+          orderNumber: String(order.id).slice(0, 8).toUpperCase(),
+          customerName: order.customerName,
+          phone: order.phone,
+          email: order.email,
+          orderType: order.orderType || 'shopping',
+          status: order.status,
+          paymentStatus: order.paymentStatus,
+          total: Number(order.totalAmount || 0),
+          branchId: order.branchId || null,
+          branchName: order.branch ? order.branch.name : null,
+          itemsSummary: itemsSummary || 'Custom order',
+          messageCount,
+          lastMessage,
+          lastSenderType,
+          lastSenderName,
+          lastMessageAt,
+          lastMessageDeliveredAt,
+          lastMessageReadAt,
+          awaitingReply: lastSenderType === 'customer',
+          createdAt: order.createdAt,
+        }
+      }),
+      awaitingReplyCount,
+    }
+  }
+
+  async getAdminOrderThread(orderId: string, actor?: UserIdentity) {
+    const current = await this.orders.findById(orderId)
+    if (!current) throw new NotFoundException('Order not found.')
+    this.enforceBranchAccess(actor, current.branchId)
+    const markedCount = await this.orders.markThreadMessagesRead(orderId, 'staff')
+    if (markedCount > 0) {
+      this.events.emitCreated()
+    }
+    return this.getOrderThread(orderId)
+  }
+
+  async getOrderThread(orderId: string, viewer?: 'staff' | 'customer') {
+    if (viewer === 'customer') {
+      const markedCount = await this.orders.markThreadMessagesRead(orderId, 'customer')
+      if (markedCount > 0) {
+        this.events.emitCreated()
+      }
+    }
     const thread = await this.orders.findOrderWithThread(orderId)
     if (!thread) throw new NotFoundException('Order not found.')
 
@@ -744,6 +934,8 @@ export class OrderService {
         senderId: m.senderId,
         message: m.message,
         attachments: m.attachments || [],
+        deliveredAt: m.deliveredAt || m.createdAt,
+        readAt: m.readAt || null,
         createdAt: m.createdAt,
       })),
       quotations: thread.quotations.map((q) => ({
@@ -763,6 +955,10 @@ export class OrderService {
   }
 
   async addOrderMessage(orderId: string, body: any, actor?: UserIdentity) {
+    const current = await this.orders.findById(orderId)
+    if (!current) throw new NotFoundException('Order not found')
+    this.enforceBranchAccess(actor, current.branchId)
+
     const message = typeof body?.message === 'string' ? body.message.trim() : ''
     if (!message) throw new BadRequestException('Message text is required.')
 
@@ -780,10 +976,27 @@ export class OrderService {
 
     this.events.emitCreated()
 
+    if (senderType === 'staff' && this.customerNotifications && (current.customerId || current.email)) {
+      this.customerNotifications
+        .create({
+          customerId: current.customerId || undefined,
+          customerEmail: current.customerId ? undefined : current.email,
+          title: `New Message on Order #${String(orderId).slice(0, 8).toUpperCase()}`,
+          message: message.length > 140 ? `${message.slice(0, 137)}...` : message,
+          type: 'MESSAGE',
+          link: `/account?tab=messages&orderId=${orderId}`,
+        })
+        .catch(() => {})
+    }
+
     return { success: true, message: msg }
   }
 
   async createOrderQuotation(orderId: string, body: any, actor?: UserIdentity) {
+    const current = await this.orders.findById(orderId)
+    if (!current) throw new NotFoundException('Order not found')
+    this.enforceBranchAccess(actor, current.branchId)
+
     if (!isRecord(body)) throw new BadRequestException('Quotation breakdown is required.')
     const productCost = Number(body.productCost || 0)
     const sourcingFee = Number(body.sourcingFee || 0)
@@ -893,6 +1106,10 @@ function serializeAdminOrderListItem(row: OrderEntity) {
     deliveryAddress: row.deliveryAddress,
     adminNotes: row.adminNotes,
     orderType: row.orderType || 'shopping',
+    branchId: row.branchId || null,
+    branchName: row.branch ? row.branch.name : null,
+    batchId: row.batchId || null,
+    batchCode: row.batch ? row.batch.batchId : null,
     mtnTransactionId: row.mtnTransactionId || null,
     paymentApprovedAt: row.paymentApprovedAt || null,
     paymentApprovedBy: row.paymentApprovedBy || null,
@@ -931,6 +1148,10 @@ function serializeOrder(order: OrderEntity) {
     email: order.email,
     deliveryAddress: order.deliveryAddress,
     orderType: order.orderType || 'shopping',
+    branchId: order.branchId || null,
+    branchName: order.branch ? order.branch.name : null,
+    batchId: order.batchId || null,
+    batchCode: order.batch ? order.batch.batchId : null,
     mtnTransactionId: order.mtnTransactionId || null,
     paymentApprovedAt: order.paymentApprovedAt || null,
     paymentApprovedBy: order.paymentApprovedBy || null,

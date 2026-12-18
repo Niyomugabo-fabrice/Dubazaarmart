@@ -112,8 +112,8 @@ export default function HomePage() {
       .then((slides) => {
         if (active && slides[0]?.imageUrl) setHeroImageUrl(slides[0].imageUrl)
       })
-      .catch((error: unknown) => {
-        console.error("The active homepage hero image could not be loaded.", error)
+      .catch(() => {
+        // Keep the bundled hero image when the optional slides API is unavailable.
       })
     return () => {
       active = false

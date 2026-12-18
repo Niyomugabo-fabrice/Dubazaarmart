@@ -19,6 +19,10 @@ import { ProductMoqAndListingType20261126224000 } from './migrations/20261126224
 import { ProductWholesalePrice20261126230000 } from './migrations/20261126230000-ProductWholesalePrice'
 import { OrderMtnPaymentAndApproval20261126234000 } from './migrations/20261126234000-OrderMtnPaymentAndApproval'
 import { SourcingShippingNegotiation20261127003000 } from './migrations/20261127003000-SourcingShippingNegotiation'
+import { FreightBatches20261127020000 } from './migrations/20261127020000-FreightBatches'
+import { CustomerAccountsAndNotifications20261127030000 } from './migrations/20261127030000-CustomerAccountsAndNotifications'
+import { BranchesAndBranchOfficers20261128000000 } from './migrations/20261128000000-BranchesAndBranchOfficers'
+import { OrderMessageDeliveryTicks20261212000000 } from './migrations/20261212000000-OrderMessageDeliveryTicks'
 
 export function databaseOptions(databaseUrl: string): TypeOrmModuleOptions {
   return {
@@ -45,12 +49,23 @@ export function databaseOptions(databaseUrl: string): TypeOrmModuleOptions {
       ProductWholesalePrice20261126230000,
       OrderMtnPaymentAndApproval20261126234000,
       SourcingShippingNegotiation20261127003000,
+      FreightBatches20261127020000,
+      CustomerAccountsAndNotifications20261127030000,
+      BranchesAndBranchOfficers20261128000000,
+      OrderMessageDeliveryTicks20261212000000,
     ],
     migrationsTableName: 'typeorm_migrations',
     synchronize: false,
     migrationsRun: false,
     dropSchema: false,
     logging: false,
-    extra: { max: 10, application_name: 'dubazaarmart-backend' },
+    extra: {
+      max: 10,
+      application_name: 'dubazaarmart-backend',
+      keepAlive: true,
+      keepAliveInitialDelayMillis: 5000,
+      connectionTimeoutMillis: 30000,
+      idleTimeoutMillis: 15000,
+    },
   }
 }

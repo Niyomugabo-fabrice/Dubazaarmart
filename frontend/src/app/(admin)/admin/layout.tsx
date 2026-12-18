@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { createPageMetadata } from '@/lib/seo'
+import '@/styles/admin-theme.css'
 
 export const metadata = createPageMetadata({
   title: 'Admin Workspace',
@@ -10,10 +11,10 @@ export const metadata = createPageMetadata({
 
 export default function AdminLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <div className="min-h-screen bg-white">
+    <div className="admin-navy-bg min-h-screen">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-black"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-[#ff8a00] focus:px-4 focus:py-2 focus:text-white"
       >
         Skip to main content
       </a>

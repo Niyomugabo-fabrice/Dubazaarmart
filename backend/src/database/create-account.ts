@@ -40,7 +40,7 @@ Options:
 `
 
 function readFlag(args: string[], index: number): { value: string; nextIndex: number } {
-  const [name, inline] = args[index].slice(2).split('=', 2)
+  const [, inline] = args[index].slice(2).split('=', 2)
   if (inline !== undefined) return { value: inline, nextIndex: index }
   const value = args[index + 1]
   if (value === undefined || value.startsWith('--')) return { value: '', nextIndex: index }

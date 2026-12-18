@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common'
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common'
 import type { CatalogQuery, ProductRepository } from '../domain/product.repository'
 import { PRODUCT_REPOSITORY } from '../domain/product.repository'
 import type { CreateProductDto, UpdateProductDto } from '../presentation/dto/product.dto'

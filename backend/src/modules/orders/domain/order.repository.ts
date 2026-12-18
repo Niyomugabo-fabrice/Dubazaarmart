@@ -16,6 +16,7 @@ export interface CreateCustomerOrderInput {
   deliveryAddress: Record<string, unknown>
   paymentMethod: 'mtn' | 'airtel' | string
   orderType?: 'wholesale' | 'shopping' | 'sourcing' | 'shipping'
+  branchId?: string | null
   mtnTransactionId?: string | null
   status?: string
   paymentStatus?: string
@@ -33,12 +34,13 @@ export interface AdminOrderQuery {
   paymentStatus?: string
   channel?: string
   orderType?: string
+  branchId?: string
 }
 
-export type OrderUpdates = Partial<Pick<OrderEntity, 'status' | 'paymentStatus' | 'paymentMethod' | 'cancelReason' | 'mtnTransactionId' | 'orderType' | 'paymentApprovedAt' | 'paymentApprovedBy' | 'paymentRejectionReason' | 'subtotal' | 'deliveryFee' | 'totalAmount' | 'requestDetails'>>
+export type OrderUpdates = Partial<Pick<OrderEntity, 'status' | 'paymentStatus' | 'paymentMethod' | 'cancelReason' | 'mtnTransactionId' | 'orderType' | 'paymentApprovedAt' | 'paymentApprovedBy' | 'paymentRejectionReason' | 'subtotal' | 'deliveryFee' | 'totalAmount' | 'requestDetails' | 'branchId'>>
 export type AdminOrderUpdates = OrderUpdates & Pick<OrderEntity, 'deliveryAddress' | 'adminNotes'>
 
-export class OrderStateConflictError extends Error {}
+export class OrderStateConflictError extends Error { }
 
 export interface CreateAdminOrderInput {
   customerName: string
@@ -47,6 +49,7 @@ export interface CreateAdminOrderInput {
   deliveryAddress: Record<string, unknown>
   paymentMethod: string
   orderType?: 'wholesale' | 'shopping' | 'sourcing' | 'shipping'
+  branchId?: string | null
   mtnTransactionId?: string | null
   status: string
   paymentStatus: string
@@ -64,6 +67,7 @@ export interface CreateQuotationOrderInput {
   amount: number
   mtnTransactionId: string
   description?: string
+  branchId?: string | null
 }
 
 export interface CreateSourcingOrderInput {
@@ -77,6 +81,7 @@ export interface CreateSourcingOrderInput {
   phone: string
   email: string
   deliveryAddress: Record<string, unknown>
+  branchId?: string | null
 }
 
 export interface CreateShippingOrderInput {
@@ -88,6 +93,7 @@ export interface CreateShippingOrderInput {
   customerName: string
   phone: string
   email: string
+  branchId?: string | null
 }
 
 export interface AddOrderMessageInput {
@@ -97,6 +103,17 @@ export interface AddOrderMessageInput {
   senderId?: string | null
   message: string
   attachments?: string[]
+}
+
+export interface AdminMessageThreadRow {
+  order: OrderEntity
+  messageCount: number
+  lastMessage: string | null
+  lastSenderType: 'customer' | 'staff' | 'system' | null
+  lastSenderName: string | null
+  lastMessageAt: Date | null
+  lastMessageDeliveredAt: Date | null
+  lastMessageReadAt: Date | null
 }
 
 export interface CreateOrderQuotationInput {
@@ -116,10 +133,16 @@ export interface OrderRepository {
   createShippingOrder(input: CreateShippingOrderInput): Promise<OrderEntity>
   createAdminOrder(input: CreateAdminOrderInput): Promise<OrderEntity>
   listAdminOrders(query: AdminOrderQuery): Promise<{ rows: OrderEntity[]; totalOrders: number }>
-  listPendingPaymentApprovals(): Promise<OrderEntity[]>
+  listMessageThreads(query: {
+    search?: string
+    filter?: string
+    branchId?: string
+  }): Promise<{ threads: AdminMessageThreadRow[]; awaitingReplyCount: number }>
+  listPendingPaymentApprovals(branchId?: string): Promise<OrderEntity[]>
   findById(id: string): Promise<OrderEntity | null>
   findOrderWithThread(orderId: string): Promise<{ order: OrderEntity; messages: OrderMessageEntity[]; quotations: OrderQuotationEntity[] } | null>
   addOrderMessage(input: AddOrderMessageInput): Promise<OrderMessageEntity>
+  markThreadMessagesRead(orderId: string, readerType: 'staff' | 'customer'): Promise<number>
   createOrderQuotation(input: CreateOrderQuotationInput): Promise<OrderQuotationEntity>
   acceptOrderQuotation(orderId: string, mtnTransactionId: string): Promise<{ order: OrderEntity; quotation: OrderQuotationEntity }>
   update(id: string, values: OrderUpdates): Promise<OrderEntity | null>

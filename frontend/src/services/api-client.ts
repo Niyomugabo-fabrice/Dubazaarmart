@@ -46,10 +46,12 @@ function apiBaseUrl(): string {
   if (typeof window !== 'undefined') {
     try {
       const apiUrl = new URL(base)
-      const pageIsPrivateNetwork = isPrivateNetworkIPv4(window.location.hostname)
+      const pageHost = window.location.hostname
+      const pageIsLoopback = pageHost === 'localhost' || pageHost === '127.0.0.1'
+      const pageIsPrivateNetwork = isPrivateNetworkIPv4(pageHost)
       const apiIsLoopback = apiUrl.hostname === 'localhost' || apiUrl.hostname === '127.0.0.1'
-      if (pageIsPrivateNetwork && apiIsLoopback) {
-        apiUrl.hostname = window.location.hostname
+      if ((pageIsPrivateNetwork || pageIsLoopback) && apiIsLoopback) {
+        apiUrl.hostname = pageHost
         base = apiUrl.toString().replace(/\/+$/, '')
       }
     } catch {
@@ -140,6 +142,23 @@ async function refreshAccessToken(): Promise<string | null> {
   return refreshRequest
 }
 
+async function performFetch(
+  input: RequestInfo | URL,
+  init: RequestInit,
+  requestUrl: URL,
+): Promise<Response> {
+  try {
+    return await fetch(input, init)
+  } catch (error) {
+    if (error instanceof TypeError) {
+      throw new Error(
+        `Unable to reach the server at ${requestUrl.origin}. Check that the backend API is running and try again.`,
+      )
+    }
+    throw error
+  }
+}
+
 export async function apiFetch(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
   const method = (init.method || 'GET').toUpperCase()
   const requestUrl = input instanceof URL
@@ -152,7 +171,7 @@ export async function apiFetch(input: RequestInfo | URL, init: RequestInit = {})
     headers.set('Authorization', `Bearer ${adminSession.token}`)
   }
 
-  const response = await fetch(input, { ...init, headers, credentials: 'include' })
+  const response = await performFetch(input, { ...init, headers, credentials: 'include' }, requestUrl)
   const isAuthEndpoint = /\/auth\/(login|refresh|logout)$/i.test(requestUrl.pathname)
   if (!protectedRequest || isAuthEndpoint || response.status !== 401) return response
 
@@ -160,7 +179,7 @@ export async function apiFetch(input: RequestInfo | URL, init: RequestInit = {})
   if (!token) return response
   const retryHeaders = new Headers(init.headers)
   retryHeaders.set('Authorization', `Bearer ${token}`)
-  return fetch(input, { ...init, headers: retryHeaders, credentials: 'include' })
+  return performFetch(input, { ...init, headers: retryHeaders, credentials: 'include' }, requestUrl)
 }
 
 export function getStoredAdminSession(): StoredAdminSession {

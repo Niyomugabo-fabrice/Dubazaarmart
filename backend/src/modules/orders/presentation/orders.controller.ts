@@ -39,8 +39,8 @@ export class OrdersController {
   }
 
   @Get(':id/thread')
-  getThread(@Param('id') id: string) {
-    return this.orders.getOrderThread(id)
+  getThread(@Param('id') id: string, @Query('viewer') viewer?: string) {
+    return this.orders.getOrderThread(id, viewer === 'customer' ? 'customer' : undefined)
   }
 
   @Post(':id/messages')
@@ -83,8 +83,28 @@ export class AdminOrdersController {
 
   @Get('approvals')
   @Permissions('payments.approve')
-  listApprovals() {
-    return this.orders.listPendingPaymentApprovals()
+  listApprovals(@CurrentUser() user: UserIdentity | undefined) {
+    return this.orders.listPendingPaymentApprovals(user)
+  }
+
+  @Get('messages/threads')
+  @Permissions('orders.contact')
+  listMessageThreads(
+    @Query('search') search?: string,
+    @Query('filter') filter?: string,
+    @Query('branchId') branchId?: string,
+    @CurrentUser() user?: UserIdentity,
+  ) {
+    return this.orders.listAdminMessageThreads({ search, filter, branchId }, user)
+  }
+
+  @Get(':id/thread')
+  @Permissions('orders.contact')
+  getThread(
+    @Param('id') id: string,
+    @CurrentUser() user?: UserIdentity,
+  ) {
+    return this.orders.getAdminOrderThread(id, user)
   }
 
   @Post(':id/approve-payment')
@@ -120,8 +140,10 @@ export class AdminOrdersController {
     @Query('paymentStatus') paymentStatus?: string,
     @Query('channel') channel?: string,
     @Query('orderType') orderType?: string,
+    @Query('branchId') branchId?: string,
+    @CurrentUser() user?: UserIdentity,
   ) {
-    return this.orders.listAdminOrders({ page, pageSize, search, status, paymentStatus, channel, orderType })
+    return this.orders.listAdminOrders({ page, pageSize, search, status, paymentStatus, channel, orderType, branchId }, user)
   }
 
   @Post()
@@ -165,6 +187,17 @@ export class AdminOrdersController {
     return this.orders.updateStatus(id, body, user)
   }
 
+  @Post(':id/deliver')
+  @Permissions('orders.status')
+  async markDelivered(
+    @Param('id') id: string,
+    @CurrentUser() user: UserIdentity | undefined,
+    @Req() request: Request & { auditLogged?: boolean },
+  ) {
+    request.auditLogged = true
+    return this.orders.markDelivered(id, user)
+  }
+
   @Post(':id/messages')
   @Permissions('orders.contact')
   async addMessage(
@@ -196,6 +229,18 @@ export class AdminOrdersController {
   ) {
     request.auditLogged = true
     return this.orders.recordPayment(id, user)
+  }
+
+  @Post(':id/assign-batch')
+  @Permissions('orders.update')
+  async assignBatch(
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @CurrentUser() user: UserIdentity | undefined,
+    @Req() request: Request & { auditLogged?: boolean },
+  ) {
+    request.auditLogged = true
+    return this.orders.assignOrderToBatch(id, body, user)
   }
 
   @Patch(':id/cancel')

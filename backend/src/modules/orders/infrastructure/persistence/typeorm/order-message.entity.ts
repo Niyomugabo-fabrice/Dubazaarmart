@@ -28,6 +28,12 @@ export class OrderMessageEntity {
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date
 
+  @Column({ name: 'delivered_at', type: 'timestamptz', nullable: true, default: () => 'now()' })
+  deliveredAt!: Date | null
+
+  @Column({ name: 'read_at', type: 'timestamptz', nullable: true })
+  readAt!: Date | null
+
   @ManyToOne(() => OrderEntity, (order) => order.messages, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'order_id' })
   order!: OrderEntity

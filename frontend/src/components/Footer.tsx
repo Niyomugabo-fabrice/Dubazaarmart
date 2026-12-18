@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import SiteLogo from "./SiteLogo"
@@ -12,6 +12,11 @@ export default function Footer() {
   const settings = useWebsiteSettings()
   const [email, setEmail] = useState("")
   const [subscribed, setSubscribed] = useState(false)
+  const [apiDocsHref, setApiDocsHref] = useState("http://127.0.0.1:3001/docs")
+
+  useEffect(() => {
+    setApiDocsHref(swaggerUrl())
+  }, [])
 
   return (
     <footer className="bg-[#061C42] text-white">
@@ -134,6 +139,7 @@ export default function Footer() {
                 <input
                   id="footer-newsletter-email"
                   type="email"
+                  suppressHydrationWarning
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Enter your email"
@@ -142,6 +148,7 @@ export default function Footer() {
                 />
                 <button
                   type="submit"
+                  suppressHydrationWarning
                   className={`shrink-0 bg-[#0756D9] font-bold text-white transition-colors hover:bg-[#0648B5] ${isHomePage ? "rounded-full px-3 py-1.5 text-[10px]" : "rounded-xl px-4 py-2.5 text-sm"}`}
                 >
                   Subscribe
@@ -170,7 +177,7 @@ export default function Footer() {
               Terms &amp; Conditions
             </Link>
             {!isHomePage && <a
-                href={swaggerUrl()}
+                href={apiDocsHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="transition-colors hover:text-white"

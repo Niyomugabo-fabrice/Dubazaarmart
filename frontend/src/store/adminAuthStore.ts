@@ -48,21 +48,43 @@ export async function restoreAdminSession(): Promise<void> {
 }
 
 export async function loginAdmin(email: string, password: string): Promise<{ success: boolean; error?: string }> {
+  const endpoint = apiUrl('/api/admin/login')
   try {
-    const response = await apiFetch(apiUrl('/api/admin/login'), {
+    const response = await apiFetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: email.trim(), password }),
     })
-    const data = await response.json() as { token?: string; user?: AdminUser; message?: string; error?: string }
-    if (!response.ok || !data.token || !data.user) {
-      return { success: false, error: data.message || data.error || 'Invalid email or password.' }
+    const data = await response.json().catch(() => null) as
+      { token?: string; user?: AdminUser; message?: string | string[]; error?: string } | null
+    if (!response.ok || !data?.token || !data?.user) {
+      const detail = Array.isArray(data?.message) ? data.message.join(' ') : data?.message
+      if (!detail && !data?.error) {
+        return {
+          success: false,
+          error: `The sign-in server responded with HTTP ${response.status} at ${new URL(endpoint).origin}. It may be offline or suspended.`,
+        }
+      }
+      return { success: false, error: detail || data?.error || 'Invalid email or password.' }
     }
     authVersion += 1
     setAdminSession(data.token, data.user)
     return { success: true }
   } catch (error) {
-    return { success: false, error: error instanceof Error ? error.message : 'Network error.' }
+    const message = error instanceof TypeError
+      ? `Unable to reach the sign-in server at ${safeOrigin(endpoint)}. Check that the backend API and database are running.`
+      : error instanceof Error
+        ? error.message
+        : 'Network error.'
+    return { success: false, error: message }
+  }
+}
+
+function safeOrigin(url: string): string {
+  try {
+    return new URL(url).origin
+  } catch {
+    return url
   }
 }
 

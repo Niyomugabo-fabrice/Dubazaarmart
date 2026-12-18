@@ -22,10 +22,10 @@ export default function Page() {
 
   if (isLoading || !isAuthenticated || checking) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#FFFFFF]">
-        <div className="text-center space-y-3">
-          <div className="w-10 h-10 border-3 border-[#FFB800] border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-xs font-semibold text-black/60">Verifying administrator authorization...</p>
+      <div className="admin-navy-bg min-h-screen flex items-center justify-center p-4">
+        <div className="admin-panel px-8 py-6 text-center space-y-3">
+          <div className="w-10 h-10 border-3 border-[#ff8a00] border-t-transparent rounded-full animate-spin mx-auto" />
+          <p className="text-xs font-semibold text-[#5b6b86]">Verifying administrator authorization...</p>
         </div>
       </div>
     )

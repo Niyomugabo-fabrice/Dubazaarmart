@@ -1,6 +1,9 @@
 import 'reflect-metadata'
+import * as dns from 'node:dns'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
+
+dns.setDefaultResultOrder('ipv4first')
 import { ValidationPipe } from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
 import { ConfigService } from '@nestjs/config'
@@ -88,7 +91,7 @@ async function bootstrap() {
   SwaggerModule.setup('docs', app, document, { jsonDocumentUrl: 'docs/openapi.json' })
 
   const port = Number(config.get<string>('PORT') || 3001)
-  await app.listen(port, '0.0.0.0')
+  await app.listen(port)
   process.stdout.write(`DubazaarMart API listening on port ${port}\n`)
 }
 

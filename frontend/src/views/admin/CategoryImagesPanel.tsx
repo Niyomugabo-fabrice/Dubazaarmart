@@ -25,15 +25,15 @@ export default function CategoryImagesPanel() {
   return (
     <div>
       <div className="mb-6">
-        <div className="badge mb-1" style={{ color: "#FF6A00" }}>STORE CATEGORIES</div>
-        <h1 className="text-3xl font-bold tracking-tight text-[#111111]">Categories</h1>
-        <p className="mt-1 text-sm text-[#0B5B24]">
+        <div className="mb-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#1565e0]">STORE CATEGORIES</div>
+        <h1 className="text-[28px] sm:text-[32px] font-bold tracking-[-0.01em] text-[#0f1b33]">Categories</h1>
+        <p className="mt-1 text-[13px] text-[#5b6b86]">
           Upload or replace category images. Images are optimized to 400x400 pixels or smaller.
         </p>
       </div>
 
       {error && (
-        <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+        <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e02424]/25 bg-[#fde4e4] p-3 text-sm text-[#e02424]">
           <span>{error}</span>
           <button type="button" onClick={() => void refresh()} className="font-bold underline">
             Retry
@@ -42,7 +42,7 @@ export default function CategoryImagesPanel() {
       )}
 
       {loading && (
-        <p role="status" className="mb-4 text-sm text-[#0B5B24]">Loading category images…</p>
+        <p role="status" className="mb-4 text-sm text-[#5b6b86]">Loading category images…</p>
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -149,9 +149,9 @@ function CategoryImageCard({
   const displayedImage = previewUrl ?? imageUrl
 
   return (
-    <article className="rounded-2xl border p-5" style={{ borderColor: "#FFB800", background: "#FFFFFF" }}>
+    <article className="admin-card admin-card-hover">
       <div className="flex items-start gap-4">
-        <div className="flex h-24 w-24 flex-shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gray-200">
+        <div className="flex h-24 w-24 flex-shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#f4f7fc] border border-[#eef2f8]">
           {displayedImage ? (
             <Image
               src={displayedImage}
@@ -162,19 +162,19 @@ function CategoryImageCard({
               className="h-24 w-24 object-cover"
             />
           ) : (
-            <span className="text-center text-[10px] font-medium text-gray-500">No image</span>
+            <span className="text-center text-[10px] font-medium text-[#5b6b86]">No image</span>
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <h2 className="font-bold text-[#111111]">{categoryName}</h2>
-          <p className="mt-1 text-xs text-[#0B5B24]">
+          <h2 className="font-semibold text-[#0f1b33]">{categoryName}</h2>
+          <p className="mt-1 text-xs text-[#5b6b86]">
             {previewUrl ? "Preview — save to publish" : imageUrl ? "Current image" : "No image uploaded yet"}
           </p>
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={busy}
-            className="mt-3 rounded-lg border border-[#FFB800] px-3 py-2 text-xs font-bold text-[#0B5B24] hover:bg-[#FFF7E8] disabled:opacity-50"
+            className="admin-btn-secondary mt-3 px-3.5 py-1.5 text-xs font-semibold disabled:opacity-50"
           >
             {imageUrl ? "Choose replacement" : "Choose image"}
           </button>
@@ -188,20 +188,20 @@ function CategoryImageCard({
         </div>
       </div>
 
-      <p className="mt-3 text-[11px] text-slate-500">JPG, PNG, or WEBP · maximum 2 MB · optimized to 400x400</p>
+      <p className="mt-3 text-[11px] text-[#5b6b86]">JPG, PNG, or WEBP · maximum 2 MB · optimized to 400x400</p>
 
-      {compressing && <p role="status" className="mt-3 text-xs text-[#0B5B24]">Optimizing image…</p>}
+      {compressing && <p role="status" className="mt-3 text-xs text-[#1565e0]">Optimizing image…</p>}
       {error && (
-        <p role="alert" className="mt-3 rounded-lg bg-red-50 p-2 text-xs text-red-800">{error}</p>
+        <p role="alert" className="mt-3 rounded-xl bg-[#fde4e4] p-2 text-xs text-[#e02424]">{error}</p>
       )}
 
       {optimizedFile && (
-        <div className="mt-4 flex justify-end gap-2 border-t pt-4" style={{ borderColor: "rgba(255,184,0,0.3)" }}>
+        <div className="mt-4 flex justify-end gap-2 border-t border-[#eef2f8] pt-4">
           <button
             type="button"
             onClick={discardPreview}
             disabled={busy}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            className="admin-btn-secondary px-3 py-2 text-xs font-semibold disabled:opacity-50"
           >
             Discard preview
           </button>
@@ -209,7 +209,7 @@ function CategoryImageCard({
             type="button"
             onClick={() => void handleSave()}
             disabled={busy}
-            className="btn-gold rounded-lg px-4 py-2 text-xs font-bold shadow-sm disabled:opacity-50"
+            className="admin-btn-primary px-4 py-2 text-xs font-semibold disabled:opacity-50"
           >
             {saving ? "Saving…" : "Save image"}
           </button>

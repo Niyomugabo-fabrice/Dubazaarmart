@@ -1,15 +1,19 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { useToast } from "../components/ui/Toast"
 import AcceptQuotationModal from "../components/AcceptQuotationModal"
 import OrderThreadModal from "../components/OrderThreadModal"
 import { createSourcingRequest } from "../lib/dashboardApi"
+import { useCustomerAuth } from "../store/customerAuthStore"
+import { getActiveBranches, type BranchRecord } from "../lib/branchesApi"
 
 export default function SourcingPage() {
   const toast = useToast()
+  const { customer } = useCustomerAuth()
+  const [branches, setBranches] = useState<BranchRecord[]>([])
   const [submitting, setSubmitting] = useState(false)
   const [createdOrder, setCreatedOrder] = useState<{ id: string; trackingNumber?: string } | null>(null)
   const [isAcceptQuoteOpen, setIsAcceptQuoteOpen] = useState(false)
@@ -19,6 +23,7 @@ export default function SourcingPage() {
     fullName: "",
     phone: "",
     email: "",
+    branchId: "",
     deliveryAddress: "",
     productName: "",
     photoOrLink: "",
@@ -27,6 +32,32 @@ export default function SourcingPage() {
     targetBudget: "",
     freightType: "Air",
   })
+
+  useEffect(() => {
+    getActiveBranches()
+      .then((b) => {
+        setBranches(b)
+        if (customer?.branchId) {
+          setForm((f) => ({ ...f, branchId: customer.branchId || "" }))
+        } else if (b.length > 0) {
+          const defaultBranch = b.find((br) => br.isDefault) || b[0]
+          setForm((f) => ({ ...f, branchId: f.branchId || defaultBranch.id }))
+        }
+      })
+      .catch((err) => console.error("Failed to load branches:", err))
+  }, [customer?.branchId])
+
+  useEffect(() => {
+    if (customer) {
+      setForm((f) => ({
+        ...f,
+        fullName: f.fullName || customer.name || "",
+        phone: f.phone || customer.phone || "",
+        email: f.email || customer.email || "",
+        branchId: f.branchId || customer.branchId || "",
+      }))
+    }
+  }, [customer])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -44,6 +75,7 @@ export default function SourcingPage() {
         quantity: parseInt(form.quantity, 10) || 1,
         targetBudget: form.targetBudget.trim() ? parseFloat(form.targetBudget.replace(/[^0-9.]/g, "")) || undefined : undefined,
         freightType: form.freightType as "Air" | "Sea",
+        branchId: form.branchId || customer?.branchId || undefined,
         fullName: form.fullName.trim(),
         customerName: form.fullName.trim(),
         phone: form.phone.trim(),
@@ -68,6 +100,7 @@ export default function SourcingPage() {
       fullName: "",
       phone: "",
       email: "",
+      branchId: customer?.branchId || "",
       deliveryAddress: "",
       productName: "",
       photoOrLink: "",
@@ -353,6 +386,25 @@ export default function SourcingPage() {
                     placeholder="yourname@example.com"
                     className="w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 text-sm text-[#0A1F44] focus:border-[#FF6A00] focus:bg-white"
                   />
+                </div>
+
+                <div>
+                  <label htmlFor="src-branch" className="mb-1.5 block text-xs font-semibold text-[#0A1F44]">
+                    Assigned Dubazaar Branch / Hub
+                  </label>
+                  <select
+                    id="src-branch"
+                    value={form.branchId}
+                    onChange={(e) => setForm({ ...form, branchId: e.target.value })}
+                    className="w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 text-sm text-[#0A1F44] focus:border-[#FF6A00] focus:bg-white"
+                  >
+                    <option value="">Select Branch (or default)</option>
+                    {branches.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name} ({b.district}) {b.isDefault ? "• Head Office" : ""}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 <div>

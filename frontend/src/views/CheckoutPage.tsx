@@ -1,10 +1,12 @@
 "use client"
 
 import Image from 'next/image'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useCart, cartStore, getProductUnitPrice, isWholesalePriceApplied } from '../store/cartStore'
 import { createCustomerOrder } from '../lib/dashboardApi'
 import { useAppNavigation } from '../lib/navigation'
+import { useCustomerAuth } from '../store/customerAuthStore'
+import { getActiveBranches, type BranchRecord } from '../lib/branchesApi'
 
 const STEPS = ['Customer Info', 'Delivery', 'Review', 'Payment']
 
@@ -15,13 +17,21 @@ const ORDER_RECEIPT_KEY = 'dubazaar_order_receipt'
 export default function CheckoutPage() {
   const { cartItems, subtotal, delivery, total } = useCart()
   const { navigate } = useAppNavigation()
+  const { customer } = useCustomerAuth()
+  const [branches, setBranches] = useState<BranchRecord[]>([])
+  const [mounted, setMounted] = useState(false)
   const [step, setStep] = useState(0)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
   const [paymentLoading, setPaymentLoading] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [form, setForm] = useState({
     fullName: '',
     phone: '',
     email: '',
+    branchId: '',
     province: '',
     district: '',
     sector: '',
@@ -33,6 +43,32 @@ export default function CheckoutPage() {
     paymentMethod: 'mtn',
     mtnTransactionId: '',
   })
+
+  useEffect(() => {
+    getActiveBranches()
+      .then((b) => {
+        setBranches(b)
+        if (customer?.branchId) {
+          setForm((f) => ({ ...f, branchId: customer.branchId || '' }))
+        } else if (b.length > 0) {
+          const defaultBranch = b.find((br) => br.isDefault) || b[0]
+          setForm((f) => ({ ...f, branchId: f.branchId || defaultBranch.id }))
+        }
+      })
+      .catch((err) => console.error('Failed to load active branches:', err))
+  }, [customer?.branchId])
+
+  useEffect(() => {
+    if (customer) {
+      setForm((f) => ({
+        ...f,
+        fullName: f.fullName || customer.name || '',
+        phone: f.phone || customer.phone || '',
+        email: f.email || customer.email || '',
+        branchId: f.branchId || customer.branchId || '',
+      }))
+    }
+  }, [customer])
 
   function update(field: keyof typeof form, value: string) {
     setForm(f => ({ ...f, [field]: value }))
@@ -69,6 +105,7 @@ export default function CheckoutPage() {
         customerName: form.fullName,
         phone: form.phone,
         email: form.email,
+        branchId: form.branchId || undefined,
         deliveryAddress: {
           province: form.province,
           district: form.district,
@@ -102,12 +139,20 @@ export default function CheckoutPage() {
     }
   }
 
+  if (!mounted) {
+    return (
+      <div className="min-h-screen pt-6 flex items-center justify-center" style={{ background: '#FFFFFF' }}>
+        <p className="text-sm text-slate-500">Loading checkout…</p>
+      </div>
+    )
+  }
+
   if (cartItems.length === 0) {
     return (
       <div className="min-h-screen pt-6 flex items-center justify-center" style={{ background: '#FFFFFF' }}>
         <div className="text-center">
           <h2 className="text-2xl font-bold text-[#111111] mb-4">Nothing to checkout</h2>
-          <button onClick={() => navigate('shop')} className="btn-gold px-8 py-3 rounded-xl font-bold">Shop Now</button>
+          <button type="button" onClick={() => navigate('shop')} className="btn-gold px-8 py-3 rounded-xl font-bold">Shop Now</button>
         </div>
       </div>
     )
@@ -180,6 +225,25 @@ export default function CheckoutPage() {
                   {input('Full Name', 'fullName', 'text', 'Jean-Paul Hakizimana')}
                   {input('Phone Number', 'phone', 'tel', '+250 7XX XXX XXX')}
                   {input('Email Address', 'email', 'email', 'you@example.com')}
+                  <div>
+                    <label htmlFor="checkout-branch" className="block text-sm font-medium mb-1.5" style={{ color: '#111111' }}>
+                      Dubazaar Branch / Fulfillment Center
+                    </label>
+                    <select
+                      id="checkout-branch"
+                      value={form.branchId}
+                      onChange={(e) => update('branchId', e.target.value)}
+                      className="w-full px-4 py-3 rounded-xl text-sm bg-white border border-[#FFB800]"
+                    >
+                      <option value="">Select Branch (or default)</option>
+                      {branches.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {b.name} ({b.district}) {b.isDefault ? '• Head Office' : ''}
+                        </option>
+                      ))}
+                    </select>
+                    <p className="text-xs text-gray-500 mt-1">Your order will be fulfilled and coordinated through this branch office.</p>
+                  </div>
                 </div>
               )}
 

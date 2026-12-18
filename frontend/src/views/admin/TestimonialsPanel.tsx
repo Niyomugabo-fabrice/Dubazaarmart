@@ -99,23 +99,23 @@ export default function TestimonialsPanel() {
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="badge mb-1" style={{ color: "#FF6A00" }}>CUSTOMER FEEDBACK</div>
-          <h1 className="text-2xl font-bold text-[#111111]">Testimonials</h1>
-          <p className="mt-1 text-xs text-[#0B5B24]">
+          <div className="mb-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#1565e0]">CUSTOMER FEEDBACK</div>
+          <h1 className="text-[28px] sm:text-[32px] font-bold tracking-[-0.01em] text-[#0f1b33]">Testimonials</h1>
+          <p className="mt-1 text-[13px] text-[#5b6b86]">
             Manage customer stories shown on the storefront.
           </p>
         </div>
         {canManage && (
-          <button type="button" onClick={openCreate} className="btn-gold rounded-xl px-4 py-2 text-xs font-bold shadow-sm">
+          <button type="button" onClick={openCreate} className="admin-btn-primary text-xs sm:text-sm">
             + Add Testimonial
           </button>
         )}
       </div>
 
       {error && (
-        <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+        <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e02424]/25 bg-[#fde4e4] p-3 text-sm text-[#e02424]">
           <span>{error}</span>
           <button type="button" onClick={() => void loadTestimonials()} className="font-bold underline">
             Retry
@@ -123,38 +123,34 @@ export default function TestimonialsPanel() {
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-2xl border" style={{ borderColor: "#FFB800", background: "#FFFFFF" }}>
+      <div className="admin-panel overflow-x-auto">
         <table className="w-full min-w-[850px] text-sm">
           <thead>
-            <tr
-              className="border-b text-left text-[11px] font-bold uppercase tracking-wider"
-              style={{ background: "#FFF7E8", borderColor: "#FFB800", color: "#0B5B24" }}
-            >
-              <th className="py-3 px-4">Customer</th>
-              <th className="py-3 px-4">Photo</th>
-              <th className="py-3 px-4">Rating</th>
-              <th className="py-3 px-4">Message</th>
-              <th className="py-3 px-4">Visible</th>
-              <th className="py-3 px-4 text-right">Actions</th>
+            <tr className="border-b border-[#eef2f8] bg-[#f4f7fc] text-left text-[12px] font-semibold uppercase tracking-[0.04em] text-[#5b6b86]">
+              <th className="py-3.5 px-4">Customer</th>
+              <th className="py-3.5 px-4">Photo</th>
+              <th className="py-3.5 px-4">Rating</th>
+              <th className="py-3.5 px-4">Message</th>
+              <th className="py-3.5 px-4">Visible</th>
+              <th className="py-3.5 px-4 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-[#f0f3f9]">
             {loading && (
               <tr>
-                <td colSpan={6} className="py-10 text-center text-xs text-[#0B5B24]">Loading testimonials…</td>
+                <td colSpan={6} className="py-10 text-center text-xs text-[#5b6b86]">Loading testimonials…</td>
               </tr>
             )}
             {!loading && testimonials.map((testimonial) => (
               <tr
                 key={testimonial.id}
-                className="border-t align-middle transition-colors hover:bg-[#FFF7E8]/40"
-                style={{ borderColor: "rgba(255,184,0,0.25)" }}
+                className="align-middle transition-colors hover:bg-[#f8faff]"
               >
-                <td className="py-3 px-4">
-                  <div className="font-bold text-[#111111]">{testimonial.customerName}</div>
-                  {testimonial.role && <div className="mt-0.5 text-[11px] text-[#0B5B24]">{testimonial.role}</div>}
+                <td className="py-3.5 px-4">
+                  <div className="font-semibold text-[#0f1b33]">{testimonial.customerName}</div>
+                  {testimonial.role && <div className="mt-0.5 text-[11px] text-[#5b6b86]">{testimonial.role}</div>}
                 </td>
-                <td className="py-3 px-4">
+                <td className="py-3.5 px-4">
                   {testimonial.photoUrl ? (
                     <Image
                       src={testimonial.photoUrl}
@@ -162,21 +158,21 @@ export default function TestimonialsPanel() {
                       width={40}
                       height={40}
                       unoptimized
-                      className="h-10 w-10 rounded-full border border-[#FFB800] object-cover"
+                      className="h-10 w-10 rounded-full border border-[#eef2f8] object-cover shadow-xs"
                     />
                   ) : (
-                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#FFF7E8] text-sm font-bold text-[#FF6A00]">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#e6efff] text-sm font-bold text-[#1565e0] shadow-xs">
                       {testimonial.customerName.trim().slice(0, 1).toUpperCase()}
                     </span>
                   )}
                 </td>
-                <td className="whitespace-nowrap py-3 px-4 text-[#FF6A00]" aria-label={`${testimonial.rating} of 5 stars`}>
-                  {"★".repeat(testimonial.rating)}<span className="text-slate-300">{"★".repeat(5 - testimonial.rating)}</span>
+                <td className="whitespace-nowrap py-3.5 px-4 text-[#ff8a00]" aria-label={`${testimonial.rating} of 5 stars`}>
+                  {"★".repeat(testimonial.rating)}<span className="text-[#cbd5e1]">{"★".repeat(5 - testimonial.rating)}</span>
                 </td>
-                <td className="max-w-xs py-3 px-4 text-xs text-[#0B5B24]" title={testimonial.message}>
+                <td className="max-w-xs py-3.5 px-4 text-xs text-[#5b6b86]" title={testimonial.message}>
                   <span className="block truncate">{previewMessage(testimonial.message)}</span>
                 </td>
-                <td className="py-3 px-4">
+                <td className="py-3.5 px-4">
                   <div className="flex items-center gap-2">
                     {canManage ? (
                       <button
@@ -187,7 +183,7 @@ export default function TestimonialsPanel() {
                         onClick={() => void handleToggle(testimonial)}
                         disabled={togglingId === testimonial.id}
                         className={`relative inline-flex h-5 w-9 flex-shrink-0 items-center rounded-full transition-colors ${
-                          testimonial.isVisible ? "bg-green-600" : "bg-slate-300"
+                          testimonial.isVisible ? "bg-[#15924d]" : "bg-[#cbd5e1]"
                         } disabled:cursor-wait disabled:opacity-60`}
                       >
                         <span
@@ -197,42 +193,42 @@ export default function TestimonialsPanel() {
                         />
                       </button>
                     ) : (
-                      <span className={`h-2.5 w-2.5 rounded-full ${testimonial.isVisible ? "bg-green-600" : "bg-slate-400"}`} />
+                      <span className={`h-2.5 w-2.5 rounded-full ${testimonial.isVisible ? "bg-[#15924d]" : "bg-[#94a3b8]"}`} />
                     )}
-                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                      testimonial.isVisible ? "bg-green-100 text-green-800" : "bg-slate-100 text-slate-600"
+                    <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                      testimonial.isVisible ? "bg-[#dcf7e8] text-[#15924d]" : "bg-[#f4f7fc] text-[#5b6b86]"
                     }`}>
                       {testimonial.isVisible ? "Yes" : "No"}
                     </span>
                   </div>
                 </td>
-                <td className="py-3 px-4">
+                <td className="py-3.5 px-4">
                   {canManage ? (
                     <div className="flex justify-end gap-2">
                       <button
                         type="button"
                         onClick={() => openEdit(testimonial)}
-                        className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                        className="admin-btn-secondary px-3 py-1 text-xs font-semibold"
                       >
                         Edit
                       </button>
                       <button
                         type="button"
                         onClick={() => setDeleteTarget(testimonial)}
-                        className="rounded-lg border border-[#FF6A00]/40 px-2.5 py-1 text-xs font-bold text-[#FF6A00] hover:bg-[#FF6A00]/10"
+                        className="admin-btn-danger px-3 py-1 text-xs"
                       >
                         Delete
                       </button>
                     </div>
                   ) : (
-                    <div className="text-right text-[11px] text-[#0B5B24]">View only</div>
+                    <div className="text-right text-[11px] text-[#5b6b86]">View only</div>
                   )}
                 </td>
               </tr>
             ))}
             {!loading && testimonials.length === 0 && !error && (
               <tr>
-                <td colSpan={6} className="py-10 text-center text-xs text-[#0B5B24]">
+                <td colSpan={6} className="py-10 text-center text-xs text-[#5b6b86]">
                   No testimonials yet. {canManage ? "Add one to feature a customer story." : ""}
                 </td>
               </tr>

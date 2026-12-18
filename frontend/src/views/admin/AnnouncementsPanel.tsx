@@ -117,44 +117,41 @@ export default function AnnouncementsPanel({ embedded = false }: { embedded?: bo
     <div>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-base font-bold text-[#111111]">
+          <h2 className="text-[15px] font-semibold text-[#0f1b33]">
             {embedded ? "Store announcements" : "All announcements"}
           </h2>
-          <p className="text-xs text-[#0B5B24]">
+          <p className="text-xs text-[#5b6b86]">
             Active announcements rotate at the top of the customer store.
           </p>
         </div>
         {canManage && (
-          <button type="button" onClick={openCreate} className="btn-gold px-4 py-2 rounded-xl text-xs font-bold shadow-sm">
+          <button type="button" onClick={openCreate} className="admin-btn-primary px-4 py-2 text-xs font-semibold">
             + New Announcement
           </button>
         )}
       </div>
 
       {error && (
-        <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+        <div role="alert" className="mb-4 rounded-2xl border border-[#e02424]/25 bg-[#fde4e4] p-3 text-sm text-[#e02424]">
           {error}
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-2xl border" style={{ borderColor: "#FFB800", background: "#FFFFFF" }}>
+      <div className="admin-panel overflow-x-auto">
         <table className="w-full min-w-[820px] text-sm">
           <thead>
-            <tr
-              className="border-b text-left text-[11px] font-bold uppercase tracking-wider"
-              style={{ background: "#FFF7E8", borderColor: "#FFB800", color: "#0B5B24" }}
-            >
-              <th className="py-3 px-4">Title</th>
-              <th className="py-3 px-4">Message</th>
-              <th className="py-3 px-4">Status</th>
-              <th className="py-3 px-4">Created</th>
-              <th className="py-3 px-4 text-right">Actions</th>
+            <tr className="border-b border-[#eef2f8] bg-[#f4f7fc] text-left text-[12px] font-semibold uppercase tracking-[0.04em] text-[#5b6b86]">
+              <th className="py-3.5 px-4">Title</th>
+              <th className="py-3.5 px-4">Message</th>
+              <th className="py-3.5 px-4">Status</th>
+              <th className="py-3.5 px-4">Created</th>
+              <th className="py-3.5 px-4 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-[#f0f3f9]">
             {loading && (
               <tr>
-                <td colSpan={5} className="py-10 text-center text-xs text-[#0B5B24]">
+                <td colSpan={5} className="py-10 text-center text-xs text-[#5b6b86]">
                   Loading announcements…
                 </td>
               </tr>
@@ -165,20 +162,19 @@ export default function AnnouncementsPanel({ embedded = false }: { embedded?: bo
                 return (
                   <tr
                     key={announcement.id}
-                    className="border-t align-top transition-colors hover:bg-[#FFF7E8]/40"
-                    style={{ borderColor: "rgba(255,184,0,0.25)" }}
+                    className="align-top transition-colors hover:bg-[#f8faff]"
                   >
-                    <td className="py-3 px-4">
-                      <div className="font-bold text-[#111111]">{announcement.title}</div>
-                      {schedule && <div className="mt-0.5 text-[11px] text-[#0B5B24]">{schedule}</div>}
+                    <td className="py-3.5 px-4">
+                      <div className="font-semibold text-[#0f1b33]">{announcement.title}</div>
+                      {schedule && <div className="mt-0.5 text-[11px] text-[#5b6b86]">{schedule}</div>}
                     </td>
-                    <td className="max-w-xs py-3 px-4 text-xs text-[#0B5B24]" title={announcement.message}>
+                    <td className="max-w-xs py-3.5 px-4 text-xs text-[#5b6b86]" title={announcement.message}>
                       <span className="block truncate">{previewMessage(announcement.message)}</span>
                       {announcement.link && (
-                        <span className="mt-0.5 block truncate text-[11px] text-[#FF6A00]">{announcement.link}</span>
+                        <span className="mt-0.5 block truncate text-[11px] text-[#1565e0]">{announcement.link}</span>
                       )}
                     </td>
-                    <td className="py-3 px-4">
+                    <td className="py-3.5 px-4">
                       <div className="flex items-center gap-2">
                         {canManage ? (
                           <button
@@ -189,7 +185,7 @@ export default function AnnouncementsPanel({ embedded = false }: { embedded?: bo
                             onClick={() => handleToggle(announcement)}
                             disabled={togglingId === announcement.id}
                             className={`relative inline-flex h-5 w-9 flex-shrink-0 items-center rounded-full transition-colors ${
-                              announcement.isActive ? "bg-green-600" : "bg-slate-300"
+                              announcement.isActive ? "bg-[#15924d]" : "bg-[#cbd5e1]"
                             } disabled:cursor-wait disabled:opacity-60`}
                           >
                             <span
@@ -200,40 +196,40 @@ export default function AnnouncementsPanel({ embedded = false }: { embedded?: bo
                           </button>
                         ) : (
                           <span
-                            className={`h-2.5 w-2.5 rounded-full ${announcement.isActive ? "bg-green-600" : "bg-slate-400"}`}
+                            className={`h-2.5 w-2.5 rounded-full ${announcement.isActive ? "bg-[#15924d]" : "bg-[#94a3b8]"}`}
                             aria-hidden="true"
                           />
                         )}
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                            announcement.isActive ? "bg-green-100 text-green-800" : "bg-slate-100 text-slate-600"
+                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                            announcement.isActive ? "bg-[#dcf7e8] text-[#15924d]" : "bg-[#f4f7fc] text-[#5b6b86]"
                           }`}
                         >
                           {announcement.isActive ? "Active" : "Inactive"}
                         </span>
                       </div>
                     </td>
-                    <td className="py-3 px-4 text-xs text-[#0B5B24]">{formatDate(announcement.createdAt)}</td>
-                    <td className="py-3 px-4">
+                    <td className="py-3.5 px-4 text-xs text-[#5b6b86]">{formatDate(announcement.createdAt)}</td>
+                    <td className="py-3.5 px-4">
                       {canManage ? (
                         <div className="flex justify-end gap-2">
                           <button
                             type="button"
                             onClick={() => openEdit(announcement)}
-                            className="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-700 border border-slate-300 hover:bg-slate-50"
+                            className="admin-btn-secondary px-3 py-1 text-xs font-semibold"
                           >
                             Edit
                           </button>
                           <button
                             type="button"
                             onClick={() => setDeleteTarget(announcement)}
-                            className="px-2.5 py-1 rounded-lg text-xs font-bold text-[#FF6A00] border border-[#FF6A00]/40 hover:bg-[#FF6A00]/10"
+                            className="admin-btn-danger px-3 py-1 text-xs"
                           >
                             Delete
                           </button>
                         </div>
                       ) : (
-                        <div className="text-right text-[11px] text-[#0B5B24]">View only</div>
+                        <div className="text-right text-[11px] text-[#5b6b86]">View only</div>
                       )}
                     </td>
                   </tr>
@@ -241,7 +237,7 @@ export default function AnnouncementsPanel({ embedded = false }: { embedded?: bo
               })}
             {!loading && announcements.length === 0 && !error && (
               <tr>
-                <td colSpan={5} className="py-10 text-center text-xs text-[#0B5B24]">
+                <td colSpan={5} className="py-10 text-center text-xs text-[#5b6b86]">
                   No announcements yet. {canManage ? "Create one to show a banner on the storefront." : ""}
                 </td>
               </tr>

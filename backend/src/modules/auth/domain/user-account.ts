@@ -83,6 +83,7 @@ export interface UserAccount {
   passwordHash: string
   role: UserRole
   workerRole: string | null
+  branchId?: string | null
   status: UserStatus
   emailVerified: boolean
   permissions: StaffPermission[]
@@ -100,6 +101,8 @@ export interface UserIdentity {
   phoneNumber: string | null
   role: UserRole
   workerRole: string | null
+  branchId?: string | null
+  branchName?: string | null
   status: UserStatus
   emailVerified: boolean
   permissions: StaffPermission[]

@@ -1,7 +1,10 @@
-import { Check, Column, CreateDateColumn, DeleteDateColumn, Entity, Index, OneToMany, PrimaryGeneratedColumn } from 'typeorm'
+import { Check, Column, CreateDateColumn, DeleteDateColumn, Entity, Index, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn } from 'typeorm'
 import { OrderItemEntity } from './order-item.entity'
 import { OrderMessageEntity } from './order-message.entity'
 import { OrderQuotationEntity } from './order-quotation.entity'
+import { FreightBatchEntity } from '../../../../batches/infrastructure/persistence/typeorm/freight-batch.entity'
+import { CustomerEntity } from '../../../../customer/infrastructure/persistence/typeorm/customer.entity'
+import { BranchEntity } from '../../../../branches/infrastructure/persistence/typeorm/branch.entity'
 
 @Entity({ name: 'orders' })
 @Index('orders_created_at_idx', ['createdAt'])
@@ -9,12 +12,20 @@ import { OrderQuotationEntity } from './order-quotation.entity'
 @Index('orders_payment_status_idx', ['paymentStatus'])
 @Index('orders_order_type_idx', ['orderType'])
 @Index('orders_mtn_transaction_id_idx', ['mtnTransactionId'])
+@Index('orders_customer_id_idx', ['customerId'])
 @Check('orders_subtotal_check', 'subtotal >= 0')
 @Check('orders_delivery_fee_check', 'delivery_fee >= 0')
 @Check('orders_total_amount_check', 'total_amount >= 0')
 export class OrderEntity {
   @PrimaryGeneratedColumn('uuid')
   id!: string
+
+  @Column({ name: 'customer_id', type: 'uuid', nullable: true })
+  customerId!: string | null
+
+  @ManyToOne(() => CustomerEntity, (cust) => cust.orders, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'customer_id' })
+  customer!: CustomerEntity | null
 
   @Column({ name: 'customer_name', type: 'text' })
   customerName!: string
@@ -78,6 +89,20 @@ export class OrderEntity {
 
   @Column({ name: 'request_details', type: 'jsonb', default: () => "'{}'::jsonb" })
   requestDetails!: Record<string, unknown>
+
+  @Column({ name: 'batch_id', type: 'uuid', nullable: true })
+  batchId!: string | null
+
+  @ManyToOne(() => FreightBatchEntity, (batch) => batch.orders, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'batch_id' })
+  batch!: FreightBatchEntity | null
+
+  @Column({ name: 'branch_id', type: 'uuid', nullable: true })
+  branchId!: string | null
+
+  @ManyToOne(() => BranchEntity, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'branch_id' })
+  branch!: BranchEntity | null
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date

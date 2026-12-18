@@ -104,6 +104,21 @@ export type DashboardData = {
   categorySales: DashboardBreakdown[]
   topProducts: DashboardBreakdown[]
   inventoryHealth: DashboardBreakdown[]
+  ordersByType: Array<{ orderType: string; total: number }>
+  ordersByTypeAndStatus: Array<{ orderType: string; status: string; total: number }>
+  branchStats?: Array<{
+    branchId: string
+    branchName: string
+    district: string
+    status: 'ACTIVE' | 'INACTIVE'
+    isDefault: boolean
+    totalOrders: number
+    unpaidOrders: number
+    paidOrders: number
+    deliveredOrders: number
+    cancelledOrders: number
+    totalPaidRevenue: number
+  }>
 }
 
 export type OrderLineSnapshot = {
@@ -125,6 +140,10 @@ export type AdminOrder = {
   email?: string | null
   deliveryAddress?: Record<string, unknown> | null
   adminNotes?: string | null
+  branchId?: string | null
+  branchName?: string | null
+  batchId?: string | null
+  batchCode?: string | null
   status: string
   paymentStatus: string
   paymentMethod: string
@@ -267,6 +286,8 @@ export type StaffUserRecord = {
   phoneNumber: string | null
   role: "MANAGER" | "STAFF"
   workerRole?: string | null
+  branchId?: string | null
+  branchName?: string | null
   status: "ACTIVE" | "INACTIVE" | "SUSPENDED" | "PENDING"
   emailVerified: boolean
   permissions: string[]
@@ -318,12 +339,14 @@ export type AdminOrdersQuery = {
   paymentStatus: string
   channel?: string
   orderType?: string
+  branchId?: string
 }
 
 export type NewCustomerOrder = {
   customerName: string
   phone: string
   email: string
+  branchId?: string | null
   deliveryAddress: {
     province: string
     district: string
@@ -374,6 +397,8 @@ const emptyDashboardData: DashboardData = {
   categorySales: [],
   topProducts: [],
   inventoryHealth: [],
+  ordersByType: [],
+  ordersByTypeAndStatus: [],
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -478,15 +503,42 @@ function normalizeDashboardData(payload: unknown): DashboardData {
     categorySales: normalizeBreakdown(payload.categorySales),
     topProducts: normalizeBreakdown(payload.topProducts),
     inventoryHealth: normalizeBreakdown(payload.inventoryHealth),
+    ordersByType: Array.isArray(payload.ordersByType)
+      ? payload.ordersByType.map((r: any) => ({ orderType: String(r.orderType || ''), total: Number(r.total || 0) }))
+      : [],
+    ordersByTypeAndStatus: Array.isArray(payload.ordersByTypeAndStatus)
+      ? payload.ordersByTypeAndStatus.map((r: any) => ({
+          orderType: String(r.orderType || ''),
+          status: String(r.status || ''),
+          total: Number(r.total || 0),
+        }))
+      : [],
+    branchStats: Array.isArray(payload.branchStats)
+      ? payload.branchStats.map((b: any) => ({
+          branchId: String(b.branchId),
+          branchName: String(b.branchName),
+          district: String(b.district || ''),
+          status: b.status === 'INACTIVE' ? 'INACTIVE' : 'ACTIVE',
+          isDefault: Boolean(b.isDefault),
+          totalOrders: Number(b.totalOrders || 0),
+          unpaidOrders: Number(b.unpaidOrders || 0),
+          paidOrders: Number(b.paidOrders || 0),
+          deliveredOrders: Number(b.deliveredOrders || 0),
+          cancelledOrders: Number(b.cancelledOrders || 0),
+          totalPaidRevenue: Number(b.totalPaidRevenue || 0),
+        }))
+      : [],
   }
 }
 
 export async function fetchDashboardData(
   range: RevenueRange,
+  branchId?: string,
 ): Promise<{ data: DashboardData; isFallback: boolean; error?: string }> {
   try {
+    const branchQuery = branchId && branchId !== 'ALL' ? `&branchId=${branchId}` : ''
     const response = await apiFetch(
-      apiUrl(`/api/admin/dashboard?range=${range}`),
+      apiUrl(`/api/admin/dashboard?range=${range}${branchQuery}`),
       {
         headers: { Accept: "application/json", ...getAdminAuthHeaders() },
       },
@@ -567,6 +619,8 @@ export async function fetchAdminOrders(
   if (query.channel) params.set("channel", query.channel)
 
   if (query.orderType) params.set("orderType", query.orderType)
+
+  if (query.branchId && query.branchId !== 'ALL') params.set("branchId", query.branchId)
 
   const response = await apiFetch(apiUrl(`/api/admin/orders?${params}`), {
     headers: { Accept: "application/json", ...getAdminAuthHeaders() },
@@ -682,6 +736,19 @@ export async function createWhatsAppOrder(payload: {
 }
 
 // Cancel Order
+export async function markOrderDelivered(orderId: string): Promise<AdminOrder> {
+  const response = await apiFetch(apiUrl(`/api/admin/orders/${orderId}/deliver`), {
+    method: "POST",
+    headers: { Accept: "application/json", ...getAdminAuthHeaders() },
+  })
+  if (!response.ok) {
+    const data = await readJsonResponse(response)
+    throw new Error(getApiErrorMessage(data, "Failed to mark order as delivered."))
+  }
+  const result = (await readJsonResponse(response)) as { success: boolean; order: AdminOrder }
+  return result.order
+}
+
 export async function cancelAdminOrder(orderId: string, reason: string): Promise<AdminOrder> {
   const response = await apiFetch(apiUrl(`/api/admin/orders/${orderId}/cancel`), {
     method: "PATCH",
@@ -986,6 +1053,7 @@ export async function createStaffUser(payload: {
   phoneNumber?: string
   password: string
   workerRole?: string
+  branchId?: string
   status?: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED' | 'PENDING'
   permissions?: string[]
 }): Promise<StaffUserRecord> {
@@ -1009,6 +1077,7 @@ export async function updateStaffUser(
     email?: string
     phoneNumber?: string | null
     workerRole?: string
+    branchId?: string | null
     permissions?: string[]
     status?: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED' | 'PENDING'
   },
@@ -1208,6 +1277,8 @@ export type OrderMessage = {
   senderId?: string | null
   message: string
   attachments?: string[]
+  deliveredAt?: string | null
+  readAt?: string | null
   createdAt: string
 }
 
@@ -1238,6 +1309,7 @@ export type CreateSourcingRequestPayload = {
   quantity: number
   targetBudget?: number
   freightType: "Sea" | "Air"
+  branchId?: string | null
   customerName?: string
   fullName?: string
   phone: string
@@ -1251,6 +1323,7 @@ export type CreateShippingRequestPayload = {
   pickupAddress: string
   deliveryAddress: Record<string, string> | string
   freightType: "Sea" | "Air"
+  branchId?: string | null
   customerName?: string
   fullName?: string
   phone: string
@@ -1303,9 +1376,63 @@ export async function createShippingRequest(payload: CreateShippingRequestPayloa
   }
 }
 
-export async function fetchOrderThread(orderId: string): Promise<OrderThreadResponse> {
-  const response = await apiFetch(apiUrl(`/api/orders/${orderId}/thread`), {
-    headers: { Accept: "application/json" },
+export interface AdminMessageThread {
+  orderId: string
+  orderNumber: string
+  customerName: string
+  phone: string
+  email: string
+  orderType: string
+  status: string
+  paymentStatus: string
+  total: number
+  branchId?: string | null
+  branchName?: string | null
+  itemsSummary: string
+  messageCount: number
+  lastMessage: string | null
+  lastSenderType: "customer" | "staff" | "system" | null
+  lastSenderName: string | null
+  lastMessageAt: string | null
+  lastMessageDeliveredAt?: string | null
+  lastMessageReadAt?: string | null
+  awaitingReply: boolean
+  createdAt: string
+}
+
+export async function fetchAdminMessageThreads(query?: {
+  search?: string
+  filter?: "ALL" | "awaiting_reply" | "with_messages"
+  branchId?: string
+}): Promise<{ threads: AdminMessageThread[]; awaitingReplyCount: number }> {
+  const params = new URLSearchParams()
+  if (query?.search) params.set("search", query.search)
+  if (query?.filter && query.filter !== "ALL") params.set("filter", query.filter)
+  if (query?.branchId && query.branchId !== "ALL") params.set("branchId", query.branchId)
+
+  const url = apiUrl(`/api/admin/orders/messages/threads${params.toString() ? `?${params.toString()}` : ""}`)
+  const response = await apiFetch(url, {
+    headers: { Accept: "application/json", ...getAdminAuthHeaders() },
+  })
+  if (!response.ok) {
+    const data = await readJsonResponse(response)
+    throw new Error(getApiErrorMessage(data, "Failed to load client message threads."))
+  }
+  return (await readJsonResponse(response)) as {
+    threads: AdminMessageThread[]
+    awaitingReplyCount: number
+  }
+}
+
+export async function fetchOrderThread(orderId: string, isStaffMode = false): Promise<OrderThreadResponse> {
+  const url = isStaffMode
+    ? apiUrl(`/api/admin/orders/${orderId}/thread`)
+    : apiUrl(`/api/orders/${orderId}/thread?viewer=customer`)
+  const response = await apiFetch(url, {
+    headers: {
+      Accept: "application/json",
+      ...(isStaffMode ? getAdminAuthHeaders() : {}),
+    },
   })
   if (!response.ok) {
     const data = await readJsonResponse(response)
@@ -1380,5 +1507,157 @@ export async function acceptOrderQuotationWithMtn(
     order: AdminOrder
     quotation: OrderQuotation
     message: string
+  }
+}
+
+export type FreightType = 'Sea' | 'Air'
+export type FreightBatchStatus = 'OPEN' | 'CLOSED' | 'IN_TRANSIT' | 'ARRIVED' | 'COMPLETED'
+
+export interface BatchTotals {
+  sourcingTotal: number
+  shippingTotal: number
+  batchTotal: number
+  orderCount: number
+  totalUnits: number
+}
+
+export interface FreightBatchListItem {
+  id: string
+  batchId: string
+  freightType: FreightType
+  status: FreightBatchStatus
+  openedAt: string
+  closedAt: string | null
+  completedAt: string | null
+  notes: string
+  totals: BatchTotals
+  createdAt: string
+  updatedAt: string
+}
+
+export interface FreightBatchOrder {
+  id: string
+  orderType: string
+  branchId?: string | null
+  branchName?: string | null
+  customerName: string
+  phone: string
+  email: string
+  deliveryAddress: Record<string, unknown>
+  requestDetails: Record<string, unknown>
+  amountPaid: number
+  status: string
+  paymentStatus: string
+  items: Array<{
+    productName: string
+    category: string
+    quantity: number
+    unitPrice: number
+    lineTotal: number
+  }>
+  weightOrVolume?: string
+  freightType?: string
+  createdAt: string
+}
+
+export interface FreightBatchDetail extends FreightBatchListItem {
+  orders: FreightBatchOrder[]
+}
+
+export async function fetchFreightBatches(query?: {
+  freightType?: string
+  status?: string
+}): Promise<FreightBatchListItem[]> {
+  const params = new URLSearchParams()
+  if (query?.freightType && query.freightType !== 'ALL') params.set('freightType', query.freightType)
+  if (query?.status && query.status !== 'ALL') params.set('status', query.status)
+
+  const url = apiUrl(`/api/admin/batches${params.toString() ? `?${params.toString()}` : ''}`)
+  const response = await apiFetch(url, {
+    headers: { Accept: 'application/json', ...getAdminAuthHeaders() },
+  })
+  if (!response.ok) {
+    const data = await readJsonResponse(response)
+    throw new Error(getApiErrorMessage(data, 'Failed to load freight batches.'))
+  }
+  return (await readJsonResponse(response)) as FreightBatchListItem[]
+}
+
+export async function fetchFreightBatchDetail(id: string): Promise<FreightBatchDetail> {
+  const response = await apiFetch(apiUrl(`/api/admin/batches/${id}`), {
+    headers: { Accept: 'application/json', ...getAdminAuthHeaders() },
+  })
+  if (!response.ok) {
+    const data = await readJsonResponse(response)
+    throw new Error(getApiErrorMessage(data, 'Failed to load batch details.'))
+  }
+  return (await readJsonResponse(response)) as FreightBatchDetail
+}
+
+export async function createFreightBatch(payload: {
+  freightType: FreightType
+  notes?: string
+}): Promise<FreightBatchDetail> {
+  const response = await apiFetch(apiUrl('/api/admin/batches'), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      ...getAdminAuthHeaders(),
+    },
+    body: JSON.stringify(payload),
+  })
+  if (!response.ok) {
+    const data = await readJsonResponse(response)
+    throw new Error(getApiErrorMessage(data, 'Failed to create freight batch.'))
+  }
+  return (await readJsonResponse(response)) as FreightBatchDetail
+}
+
+export async function updateFreightBatchStatus(
+  id: string,
+  payload: { status: FreightBatchStatus; notes?: string },
+): Promise<FreightBatchDetail> {
+  const response = await apiFetch(apiUrl(`/api/admin/batches/${id}/status`), {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      ...getAdminAuthHeaders(),
+    },
+    body: JSON.stringify(payload),
+  })
+  if (!response.ok) {
+    const data = await readJsonResponse(response)
+    throw new Error(getApiErrorMessage(data, 'Failed to update batch status.'))
+  }
+  return (await readJsonResponse(response)) as FreightBatchDetail
+}
+
+export async function assignOrderToBatch(
+  orderId: string,
+  batchId: string,
+): Promise<{
+  success: boolean
+  order: AdminOrder
+  batch: { id: string; batchId: string; freightType: FreightType; status: FreightBatchStatus }
+}> {
+  const response = await apiFetch(apiUrl(`/api/admin/orders/${orderId}/assign-batch`), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      ...getAdminAuthHeaders(),
+    },
+    body: JSON.stringify({ batchId }),
+  })
+  if (!response.ok) {
+    const data = await readJsonResponse(response)
+    throw new Error(getApiErrorMessage(data, 'Failed to add order to batch.'))
+  }
+  return (await readJsonResponse(response)) as {
+    success: boolean
+    order: AdminOrder
+    batch: { id: string; batchId: string; freightType: FreightType; status: FreightBatchStatus }
   }
 }

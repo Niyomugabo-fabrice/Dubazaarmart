@@ -109,6 +109,7 @@ export default function Navbar() {
             <div ref={servicesMenuRef} className="relative">
               <button
                 type="button"
+                suppressHydrationWarning
                 onClick={() => setServicesOpen((prev) => !prev)}
                 aria-expanded={servicesOpen}
                 className={`flex items-center gap-1 whitespace-nowrap py-1 text-sm font-semibold transition-colors ${
@@ -222,6 +223,7 @@ export default function Navbar() {
             {/* Mobile menu toggle */}
             <button
               type="button"
+              suppressHydrationWarning
               onClick={() => setMobileOpen(!mobileOpen)}
               className="lg:hidden rounded-lg p-2 text-[#0A1F44] transition-colors hover:bg-[#F8FAFC] hover:text-[#FF6A00]"
               aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}

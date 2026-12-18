@@ -4,7 +4,7 @@ import CategoriesPage from '@/views/CategoriesPage'
 
 export const metadata = createPageMetadata({
   title: 'Categories',
-  description: 'Browse DubazaarMart electronics and products, sourced and shipped from China and Dubai.',
+  description: 'Browse DubazaarMart categories including beauty, electronics, fashion, phones, furniture, appliances, health, sports, accessories, and toys.',
   path: '/categories',
 })
 

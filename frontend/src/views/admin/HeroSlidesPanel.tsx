@@ -118,8 +118,8 @@ export default function HeroSlidesPanel({ canManage }: { canManage: boolean }) {
           <h1 className="text-[28px] sm:text-[32px] font-bold tracking-[-0.01em] text-[#0f1b33]">Hero Section</h1>
           <p className="mt-1 text-[13px] text-[#5b6b86]">
             {canManage
-              ? "Manage the homepage hero image. Only the first active image is displayed."
-              : "View the homepage hero image. Only managers can change it."}
+              ? "Activate at least two slides to start the homepage slideshow. They rotate every five seconds; use the arrows to set their order."
+              : "View the homepage slideshow. Only managers can change it."}
           </p>
         </div>
         {canManage && (

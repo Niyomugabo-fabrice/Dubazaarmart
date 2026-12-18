@@ -7,20 +7,16 @@ import { CATEGORY_IMAGE_MIME_TYPES, detectImageMimeType } from '../../media/imag
 import { CategoryImageEntity } from '../infrastructure/persistence/typeorm/category-image.entity'
 
 export const CATEGORY_IMAGE_IDS = [
-  'smartphones',
-  'laptops',
-  'tablets',
-  'smartwatches',
-  'headphones',
-  'earbuds',
-  'tvs',
-  'cameras',
-  'gaming',
+  'beauty',
+  'electronics',
+  'fashion',
+  'phones',
+  'furniture',
+  'appliances',
+  'health',
+  'sports',
   'accessories',
-  'phone-accessories',
-  'chargers',
-  'power-banks',
-  'speakers',
+  'toys',
 ] as const
 
 const categoryImageIdSet = new Set<string>(CATEGORY_IMAGE_IDS)

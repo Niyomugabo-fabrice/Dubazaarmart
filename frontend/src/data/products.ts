@@ -30,41 +30,54 @@ export interface Product {
 export interface ProductCategory {
   id: string
   name: string
+  parentId?: string
 }
 
 export const categoryImageIds = [
-  'smartphones',
-  'laptops',
-  'tablets',
-  'smartwatches',
-  'headphones',
-  'earbuds',
-  'tvs',
-  'cameras',
-  'gaming',
+  'beauty',
+  'electronics',
+  'fashion',
+  'phones',
+  'furniture',
+  'appliances',
+  'health',
+  'sports',
   'accessories',
-  'phone-accessories',
-  'chargers',
-  'power-banks',
-  'speakers',
+  'toys',
 ] as const
 
 export const categories: ProductCategory[] = [
-  { id: 'smartphones', name: 'Smartphones' },
-  { id: 'laptops', name: 'Laptops' },
-  { id: 'tablets', name: 'Tablets'},
-  { id: 'smartwatches', name: 'Smart Watches'},
-  { id: 'headphones', name: 'Headphones' },
-  { id: 'earbuds', name: 'Earbuds'},
-  { id: 'tvs', name: 'TVs' },
-  { id: 'cameras', name: 'Cameras'},
-  { id: 'gaming', name: 'Gaming'},
-  { id: 'accessories', name: 'Computer Accessories'},
-  { id: 'phone-accessories', name: 'Phone Accessories'},
-  { id: 'chargers', name: 'Chargers'},
-  { id: 'power-banks', name: 'Power Banks'  },
-  { id: 'speakers', name: 'Speakers'},
+  { id: 'beauty', name: 'Beauty' },
+  { id: 'electronics', name: 'Electronics' },
+  { id: 'fashion', name: 'Fashion' },
+  { id: 'phones', name: 'Phones' },
+  { id: 'furniture', name: 'Furniture' },
+  { id: 'appliances', name: 'Appliances' },
+  { id: 'health', name: 'Health' },
+  { id: 'sports', name: 'Sports' },
+  { id: 'accessories', name: 'Accessories' },
+  { id: 'toys', name: 'Toys' },
+  { id: 'smartphones', name: 'Smartphones', parentId: 'electronics' },
+  { id: 'laptops', name: 'Laptops', parentId: 'electronics' },
+  { id: 'tablets', name: 'Tablets', parentId: 'electronics' },
+  { id: 'smartwatches', name: 'Smart Watches', parentId: 'electronics' },
+  { id: 'headphones', name: 'Headphones', parentId: 'electronics' },
+  { id: 'earbuds', name: 'Earbuds', parentId: 'electronics' },
+  { id: 'tvs', name: 'TVs', parentId: 'electronics' },
+  { id: 'cameras', name: 'Cameras', parentId: 'electronics' },
+  { id: 'gaming', name: 'Gaming', parentId: 'electronics' },
+  { id: 'phone-accessories', name: 'Phone Accessories', parentId: 'phones' },
+  { id: 'chargers', name: 'Chargers', parentId: 'electronics' },
+  { id: 'power-banks', name: 'Power Banks', parentId: 'electronics' },
+  { id: 'speakers', name: 'Speakers', parentId: 'electronics' },
 ]
+
+export const topLevelCategories = categories.filter((category) => !category.parentId)
+
+export function getCategoryOptionLabel(category: ProductCategory) {
+  const parent = categories.find((item) => item.id === category.parentId)
+  return parent ? `${parent.name} — ${category.name}` : category.name
+}
 
 export const products: Product[] = [
   {

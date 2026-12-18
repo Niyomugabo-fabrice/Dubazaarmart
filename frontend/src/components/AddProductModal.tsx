@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Product } from '../data/products'
-import { categories } from '../data/products'
+import { categories, getCategoryOptionLabel } from '../data/products'
 import ProductImagesField from './ProductImagesField'
 import { addProductToBackend } from '../store/productsStore'
 import { parseProductSpecs } from '../lib/product-specs'
@@ -244,7 +244,7 @@ export default function AddProductModal({ isOpen, onClose, onProductAdded }: Pro
                 <option value="">Select a category</option>
                 {categories.map(c => (
                   <option key={c.id} value={c.id}>
-                    {c.name}
+                    {getCategoryOptionLabel(c)}
                   </option>
                 ))}
               </select>

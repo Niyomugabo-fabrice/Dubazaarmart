@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { categories } from '../data/products'
+import { categories, topLevelCategories } from '../data/products'
 import ProductCard from '../components/ProductCard'
 import { useProducts } from '../store/productsStore'
 import { useCategoryImages, type CategoryImageMap } from '../store/categoryImagesStore'
@@ -80,7 +80,11 @@ export default function ShopPage({ initialCategory, initialQuery = '', initialCa
     return retailProducts.filter((product) => {
       const category = product.category.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-')
       const brand = product.brand.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-      return category === normalized || brand === normalized || (normalized === 'iphone' && /iphone/i.test(product.name))
+      const selectedCategoryInfo = categories.find((item) => item.id === normalized)
+      const isInSelectedCategory = category === normalized
+        || (selectedCategoryInfo !== undefined
+          && categories.some((item) => item.id === category && item.parentId === selectedCategoryInfo.id))
+      return isInSelectedCategory || brand === normalized || (normalized === 'iphone' && /iphone/i.test(product.name))
     })
   }, [retailProducts, selectedCategory])
 
@@ -114,33 +118,47 @@ export default function ShopPage({ initialCategory, initialQuery = '', initialCa
           <span>All Products</span>
           <span className="badge" style={{ color: 'inherit' }}>{products.length}</span>
         </button>
-        {categories.map((cat) => {
+        {topLevelCategories.map((cat) => {
           const imageUrl = categoryImages[cat.id]
+          const childCategories = categories.filter((item) => item.parentId === cat.id)
           return (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => selectCategory(cat.id)}
-              aria-pressed={selectedCategory === cat.id}
-              className="w-full text-left flex items-center justify-between py-2 px-3 rounded-lg mb-1 text-sm transition-all"
-              style={selectedCategory === cat.id ? { background: 'rgba(255,106,0,0.15)', color: '#FF6A00' } : { color: '#111111' }}
-            >
-              <span className="flex items-center gap-2">
-                <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gray-200">
-                  {imageUrl ? (
-                    <Image
-                      src={imageUrl}
-                      alt=""
-                      width={36}
-                      height={36}
-                      unoptimized
-                      className="h-9 w-9 object-cover"
-                    />
-                  ) : null}
+            <div key={cat.id}>
+              <button
+                type="button"
+                onClick={() => selectCategory(cat.id)}
+                aria-pressed={selectedCategory === cat.id}
+                className="w-full text-left flex items-center justify-between py-2 px-3 rounded-lg mb-1 text-sm transition-all"
+                style={selectedCategory === cat.id ? { background: 'rgba(255,106,0,0.15)', color: '#FF6A00' } : { color: '#111111' }}
+              >
+                <span className="flex items-center gap-2">
+                  <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gray-200">
+                    {imageUrl ? (
+                      <Image
+                        src={imageUrl}
+                        alt=""
+                        width={36}
+                        height={36}
+                        unoptimized
+                        className="h-9 w-9 object-cover"
+                      />
+                    ) : null}
+                  </span>
+                  <span>{cat.name}</span>
                 </span>
-                <span>{cat.name}</span>
-              </span>
-            </button>
+              </button>
+              {childCategories.map((child) => (
+                <button
+                  key={child.id}
+                  type="button"
+                  onClick={() => selectCategory(child.id)}
+                  aria-pressed={selectedCategory === child.id}
+                  className="w-full text-left py-2 pl-6 pr-3 rounded-lg mb-1 text-sm transition-all"
+                  style={selectedCategory === child.id ? { background: 'rgba(255,106,0,0.15)', color: '#FF6A00' } : { color: '#111111' }}
+                >
+                  {child.name}
+                </button>
+              ))}
+            </div>
           )
         })}
         {brandOptions.length > 0 && (
@@ -205,7 +223,7 @@ export default function ShopPage({ initialCategory, initialQuery = '', initialCa
         <div className="badge mb-2" style={{ color: '#FF6A00' }}>SHOP</div>
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-4xl font-bold text-[#111111]">
-            {selectedCategory === 'all' ? 'All Electronics' : `Showing: ${categoryLabel}`}
+            {selectedCategory === 'all' ? 'All Products' : `Showing: ${categoryLabel}`}
           </h1>
           {selectedCategory !== 'all' && (
             <button type="button" onClick={() => selectCategory('')} className="btn-ghost rounded-lg px-4 py-2 text-sm font-semibold">

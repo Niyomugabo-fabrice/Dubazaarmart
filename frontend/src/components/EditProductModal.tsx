@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { apiFetch, apiUrl } from '../services/api-client'
 import type { StoredProduct } from '../types/product'
-import { categories } from '../data/products'
+import { categories, getCategoryOptionLabel } from '../data/products'
 import ProductImagesField from './ProductImagesField'
 import { formatProductSpecs, parseProductSpecs } from '../lib/product-specs'
 import { fetchProductsFromBackend } from '../store/productsStore'
@@ -227,7 +227,7 @@ export default function EditProductModal({ product, isOpen, onClose, onProductUp
                   <option value={category}>{category}</option>
                 )}
                 {categories.map((item) => (
-                  <option key={item.id} value={item.id}>{item.name}</option>
+                  <option key={item.id} value={item.id}>{getCategoryOptionLabel(item)}</option>
                 ))}
               </select>
             </div>

@@ -12,21 +12,27 @@ function adminHeaders(): Record<string, string> {
 }
 
 async function responseError(response: Response, fallback: string): Promise<never> {
+  const status = `${response.status}${response.statusText ? ` ${response.statusText}` : ""}`
   let body: unknown
   try {
-    body = await response.json()
+    body = JSON.parse(await response.text())
   } catch {
-    throw new Error(fallback)
+    throw new Error(`${fallback} (HTTP ${status}).`)
   }
-  if (body && typeof body === "object" && "message" in body) {
-    const message = (body as { message?: unknown }).message
-    if (typeof message === "string" && message.trim()) throw new Error(message)
-    if (Array.isArray(message)) {
-      const readableMessage = message.filter((item): item is string => typeof item === "string").join(" ")
-      if (readableMessage) throw new Error(readableMessage)
+  if (body && typeof body === "object") {
+    if ("message" in body) {
+      const message = (body as { message?: unknown }).message
+      if (typeof message === "string" && message.trim()) throw new Error(message)
+      if (Array.isArray(message)) {
+        const readableMessage = message.filter((item): item is string => typeof item === "string").join(" ")
+        if (readableMessage) throw new Error(readableMessage)
+      }
+    }
+    if ("error" in body && typeof body.error === "string" && body.error.trim()) {
+      throw new Error(body.error)
     }
   }
-  throw new Error(fallback)
+  throw new Error(`${fallback} (HTTP ${status}).`)
 }
 
 export async function fetchCategoryImages(): Promise<CategoryImage[]> {

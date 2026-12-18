@@ -3,8 +3,11 @@
 import Image from "next/image"
 import Link from "next/link"
 import { useEffect, useState, type ReactNode } from "react"
-import { fetchActiveHeroSlides } from "../lib/heroSlidesApi"
+import { fetchActiveHeroSlides, type HeroSlide } from "../lib/heroSlidesApi"
 import { fetchPublicTestimonials, type Testimonial } from "../lib/testimonialsApi"
+
+const DEFAULT_HERO_IMAGE = "/images/hero-panorama.png?v=534f607"
+const HERO_SLIDE_INTERVAL_MS = 5000
 
 function ArrowIcon() {
   return (
@@ -89,13 +92,16 @@ const benefits = [
 export default function HomePage() {
   const [testimonials, setTestimonials] = useState<Testimonial[]>([])
   const [testimonialIndex, setTestimonialIndex] = useState(0)
-  const [heroImageUrl, setHeroImageUrl] = useState("/images/hero-panorama.png?v=534f607")
+  const [heroSlides, setHeroSlides] = useState<HeroSlide[]>([])
+  const [heroSlideIndex, setHeroSlideIndex] = useState(0)
+  const [heroAutoplayPaused, setHeroAutoplayPaused] = useState(false)
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false)
 
   useEffect(() => {
     let active = true
     void fetchActiveHeroSlides()
       .then((slides) => {
-        if (active && slides[0]?.imageUrl) setHeroImageUrl(slides[0].imageUrl)
+        if (active) setHeroSlides(slides.filter((slide) => slide.isActive && slide.imageUrl))
       })
       .catch(() => {
         // Keep the bundled hero image when the optional slides API is unavailable.
@@ -104,6 +110,22 @@ export default function HomePage() {
       active = false
     }
   }, [])
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)")
+    const updatePreference = () => setPrefersReducedMotion(mediaQuery.matches)
+    updatePreference()
+    mediaQuery.addEventListener("change", updatePreference)
+    return () => mediaQuery.removeEventListener("change", updatePreference)
+  }, [])
+
+  useEffect(() => {
+    if (heroSlides.length < 2 || heroAutoplayPaused || prefersReducedMotion) return
+    const intervalId = window.setInterval(() => {
+      setHeroSlideIndex((index) => (index + 1) % heroSlides.length)
+    }, HERO_SLIDE_INTERVAL_MS)
+    return () => window.clearInterval(intervalId)
+  }, [heroSlides.length, heroSlideIndex, heroAutoplayPaused, prefersReducedMotion])
 
   useEffect(() => {
     let active = true
@@ -126,15 +148,30 @@ export default function HomePage() {
       <section className="relative isolate min-h-[440px] overflow-hidden bg-[#EAF3FF] sm:min-h-[350px] lg:min-h-[380px]">
         <div className="absolute inset-0 bg-[#EAF3FF]" />
         <div className="absolute inset-0 sm:inset-y-0 sm:right-0 sm:left-[28%] sm:w-[72%]">
-          <Image
-            src={heroImageUrl}
-            alt="DubazaarMart homepage hero"
-            fill
-            priority
-            unoptimized
-            sizes="(min-width: 640px) 72vw, 100vw"
-            className="object-cover object-[65%_center] sm:object-center"
-          />
+          {heroSlides.length > 0 ? heroSlides.map((slide, index) => (
+            <Image
+              key={slide.id}
+              src={slide.imageUrl}
+              alt=""
+              fill
+              priority={index === 0}
+              unoptimized
+              sizes="(min-width: 640px) 72vw, 100vw"
+              className={`object-cover object-[65%_center] transition-opacity duration-1000 ease-in-out motion-reduce:transition-none sm:object-center ${
+                index === heroSlideIndex ? "opacity-100" : "opacity-0"
+              }`}
+            />
+          )) : (
+            <Image
+              src={DEFAULT_HERO_IMAGE}
+              alt=""
+              fill
+              priority
+              unoptimized
+              sizes="(min-width: 640px) 72vw, 100vw"
+              className="object-cover object-[65%_center] sm:object-center"
+            />
+          )}
         </div>
         <div aria-hidden="true" className="absolute inset-0 z-[2] bg-[linear-gradient(180deg,rgba(7,25,48,0.2)_0%,rgba(7,25,48,0.78)_100%)] sm:hidden" />
         <div
@@ -142,6 +179,44 @@ export default function HomePage() {
           className="absolute inset-y-0 left-0 z-[2] hidden w-[46%] bg-[linear-gradient(90deg,#ffffff_0%,#ffffff_64%,rgba(255,255,255,0.92)_78%,rgba(255,255,255,0)_100%)] sm:block"
         />
         <div aria-hidden="true" className="absolute inset-x-0 bottom-0 z-[2] hidden h-5 bg-gradient-to-t from-white/25 to-transparent sm:block" />
+        {heroSlides.length > 1 && (
+          <div
+            role="group"
+            aria-label="Hero slideshow controls"
+            className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full bg-black/30 px-2 py-1 backdrop-blur-sm sm:bottom-4 sm:left-auto sm:right-6 sm:translate-x-0"
+          >
+            {!prefersReducedMotion && (
+              <button
+                type="button"
+                onClick={() => setHeroAutoplayPaused((paused) => !paused)}
+                aria-label={heroAutoplayPaused ? "Resume automatic slide rotation" : "Pause automatic slide rotation"}
+                className="flex h-7 w-7 items-center justify-center rounded-full text-white transition-colors hover:bg-white/20"
+              >
+                {heroAutoplayPaused ? (
+                  <svg aria-hidden="true" className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="currentColor">
+                    <path d="M5 3.5v9l7-4.5-7-4.5Z" />
+                  </svg>
+                ) : (
+                  <svg aria-hidden="true" className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="currentColor">
+                    <path d="M4.5 3h2.75v10H4.5zM8.75 3h2.75v10H8.75z" />
+                  </svg>
+                )}
+              </button>
+            )}
+            {heroSlides.map((slide, index) => (
+              <button
+                key={slide.id}
+                type="button"
+                onClick={() => setHeroSlideIndex(index)}
+                aria-label={`Show hero slide ${index + 1}`}
+                aria-pressed={index === heroSlideIndex}
+                className={`h-2 rounded-full transition-all ${
+                  index === heroSlideIndex ? "w-5 bg-white" : "w-2 bg-white/60 hover:bg-white"
+                }`}
+              />
+            ))}
+          </div>
+        )}
         <div className="relative z-10 mx-auto flex min-h-[440px] max-w-7xl items-center justify-center px-4 py-8 text-center sm:min-h-[350px] sm:justify-start sm:px-6 sm:py-10 sm:text-left lg:min-h-[380px] lg:px-8 lg:py-12">
           <div className="max-w-[440px]">
             <h1 className="text-[1.85rem] font-black leading-[1.04] tracking-[-0.035em] text-white sm:text-[#102744] sm:text-[2.1rem] lg:text-[2.25rem]">
@@ -271,7 +346,7 @@ export default function HomePage() {
       </section>
 
       <section className="px-4 pb-2 sm:px-6 sm:pb-2">
-        <div className="relative mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 overflow-hidden rounded-xl bg-[#0874F9] px-5 py-3 text-center text-white sm:flex-row sm:px-8 sm:text-left">
+        <div className="relative mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 overflow-hidden rounded-full border border-black bg-white px-5 py-3 text-center text-black sm:flex-row sm:px-8 sm:text-left">
           <h2 className="relative text-base font-extrabold sm:text-lg">Whatever You Need, Start With DubazaarMart.</h2>
           <Link href="/sourcing" className="relative inline-flex shrink-0 items-center rounded-full bg-[#FF8200] px-4 py-2 text-[10px] font-bold text-white hover:bg-[#E76E00]">Get Started <ArrowIcon /></Link>
         </div>

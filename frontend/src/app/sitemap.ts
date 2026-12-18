@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next'
 import { siteUrl } from '@/lib/seo'
+import { topLevelCategories } from '@/data/products'
 import { fetchActiveProducts } from '@/lib/server-products'
 
 const publicRoutes = [
@@ -23,8 +24,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const categories = [
     ...new Map(
-      products
-        .map((product) => product.category.trim())
+      [
+        ...topLevelCategories.map((category) => category.id),
+        ...products.map((product) => product.category.trim()),
+      ]
         .filter(Boolean)
         .map((category) => [category.toLowerCase(), category]),
     ).values(),

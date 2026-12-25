@@ -157,7 +157,7 @@ export default function HomePage() {
               priority={index === 0}
               unoptimized
               sizes="(min-width: 640px) 72vw, 100vw"
-              className={`object-cover object-[65%_center] transition-opacity duration-1000 ease-in-out motion-reduce:transition-none sm:object-center ${
+              className={`object-contain object-[65%_center] transition-opacity duration-1000 ease-in-out motion-reduce:transition-none sm:object-center ${
                 index === heroSlideIndex ? "opacity-100" : "opacity-0"
               }`}
             />
@@ -169,7 +169,7 @@ export default function HomePage() {
               priority
               unoptimized
               sizes="(min-width: 640px) 72vw, 100vw"
-              className="object-cover object-[65%_center] sm:object-center"
+              className="object-contain object-[65%_center] sm:object-center"
             />
           )}
         </div>

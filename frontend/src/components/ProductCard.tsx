@@ -46,7 +46,7 @@ export default function ProductCard({ product, mode = 'retail' }: Props) {
             alt={product.name}
             fill
             sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 33vw, 50vw"
-            className="object-cover transition-transform duration-500 group-hover:scale-105"
+            className="object-contain"
           />
           {isWholesale ? (
             <span className="badge absolute left-3 top-3 rounded-md bg-purple-700 px-2 py-1 font-semibold text-white">

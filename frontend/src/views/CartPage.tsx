@@ -97,7 +97,7 @@ export default function CartPage() {
               return (
                 <div key={item.product.id} className="flex gap-4 p-4 rounded-2xl shadow-sm" style={{ background: '#FFF7E8', border: '2px solid #FFB800' }}>
                   <div className="relative w-20 h-20 rounded-xl overflow-hidden flex-shrink-0 product-img-wrap">
-                    <Image src={item.product.image} alt={item.product.name} fill sizes="80px" unoptimized={item.product.image.includes('images.unsplash.com')} className="object-cover" />
+                    <Image src={item.product.image} alt={item.product.name} fill sizes="80px" unoptimized={item.product.image.includes('images.unsplash.com')} className="object-contain" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="badge mb-1" style={{ color: '#FF6A00' }}>{item.product.brand}</div>

@@ -315,7 +315,7 @@ export default function CheckoutPage() {
                       return (
                         <div key={item.product.id} className="flex gap-3 py-3" style={{ borderBottom: '1px solid #FFB800' }}>
                           <div className="relative w-12 h-12 rounded-lg overflow-hidden flex-shrink-0">
-                            <Image src={item.product.image} alt={item.product.name} fill sizes="48px" unoptimized={item.product.image.includes('images.unsplash.com')} className="object-cover" />
+                            <Image src={item.product.image} alt={item.product.name} fill sizes="48px" unoptimized={item.product.image.includes('images.unsplash.com')} className="object-contain" />
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="text-sm font-medium text-[#111111] line-clamp-1">{item.product.name}</div>

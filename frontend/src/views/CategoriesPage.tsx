@@ -14,29 +14,27 @@ export default function CategoriesPage({ initialCategoryImages }: { initialCateg
         <div className="badge mb-2 pt-8" style={{ color: '#FF6A00' }}>BROWSE</div>
         <h1 className="text-4xl font-bold text-[#111111] mb-3">All Categories</h1>
         <p className="mb-10" style={{ color: '#111111' }}>Browse beauty, electronics, fashion, phones, furniture, appliances, health, sports, accessories, and toys.</p>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {topLevelCategories.map((cat) => {
             const imageUrl = categoryImages[cat.id]
             return (
               <Link
                 key={cat.id}
                 href={`/shop?category=${cat.id}`}
-                className="card-hover flex flex-col items-center gap-4 p-6 rounded-2xl text-center"
-                style={{ background: '#FFF7E8', border: '1px solid #FFB800' }}
+                className={`card-hover group relative aspect-[4/3] overflow-hidden rounded-2xl border border-[#E2E8F0] ${imageUrl ? "bg-white" : "bg-[#334155]"}`}
               >
-                <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-xl bg-gray-200">
-                  {imageUrl ? (
-                    <Image
-                      src={imageUrl}
-                      alt=""
-                      width={96}
-                      height={96}
-                      unoptimized
-                      className="h-24 w-24 object-cover"
-                    />
-                  ) : null}
-                </div>
-                <div className="font-semibold text-[#111111] text-sm">{cat.name}</div>
+                {imageUrl && (
+                  <Image
+                    src={imageUrl}
+                    alt=""
+                    fill
+                    unoptimized
+                    sizes="(min-width: 1280px) 20vw, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
+                    className="object-contain"
+                  />
+                )}
+                <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+                <span className="absolute inset-x-0 bottom-0 p-4 text-left text-base font-bold text-white sm:text-lg">{cat.name}</span>
               </Link>
             )
           })}

@@ -68,7 +68,7 @@ export default function ProductDetailPage({ product }: Props) {
                 fill
                 sizes="(min-width: 1024px) 50vw, 100vw"
                 priority
-                className="object-cover"
+                className="object-contain"
               />
             </div>
             {product.images.length > 1 && (
@@ -88,7 +88,7 @@ export default function ProductDetailPage({ product }: Props) {
                       alt=""
                       fill
                       sizes="80px"
-                      className="object-cover"
+                      className="object-contain"
                     />
                   </button>
                 ))}

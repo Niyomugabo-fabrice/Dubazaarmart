@@ -19,8 +19,13 @@ export default function Footer() {
   }, [])
 
   return (
-    <footer className="bg-black text-white">
-      <div className={`mx-auto max-w-7xl px-4 lg:px-8 ${isHomePage ? "py-5" : "py-14"}`}>
+    <footer className="relative overflow-hidden bg-[#087E9B] text-white">
+      <svg aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-16 w-[200%] text-cyan-200/20" viewBox="0 0 1440 100" preserveAspectRatio="none">
+        <path fill="currentColor" d="M0 45c180 45 360 45 540 0s360-45 540 0 360 45 540 0v55H0z">
+          <animateTransform attributeName="transform" type="translate" from="0 0" to="-720 0" dur="14s" repeatCount="indefinite" />
+        </path>
+      </svg>
+      <div className={`relative z-10 mx-auto max-w-7xl px-4 lg:px-8 ${isHomePage ? "py-5" : "py-14"}`}>
         <div className={`grid grid-cols-1 ${isHomePage ? "gap-5 sm:grid-cols-[1.15fr_0.7fr_0.7fr_0.9fr_1.4fr]" : "gap-10 sm:grid-cols-2 lg:grid-cols-4"}`}>
           {/* Brand */}
           <div>
@@ -197,3 +202,4 @@ export default function Footer() {
     </footer>
   )
 }
+
